@@ -115,7 +115,7 @@ export default function CheckoutSummaryPage({
     setCoords({ lat: targetLat, lng: targetLng });
     setDistanceMeters(dist);
     setMapStatus(
-      `Ubicado "${address.trim()}" (${targetLat}, ${targetLng}) — Distancia desde ${COQUIMBO_ORIGIN.label}: ${dist} km.`
+      `Ubicado "${address.trim()}" (${targetLat}, ${targetLng}) — Distancia desde ${COQUIMBO_ORIGIN.label}: ${dist} m.`
     );
   };
 
@@ -180,8 +180,11 @@ export default function CheckoutSummaryPage({
             method: 'POST',
             body: {
               customer: user?.id ?? null,
+              driver: 2, // (temporal) Reemplazar o parametrizar con un user_id válido con rol 'repartidor'
               pay_method: payMethod,
               state: 'pendiente',
+              datetime: new Date().toISOString(),
+              distance: distanceMeters,
             },
           });
           await clearCartRequest().catch(() => {});
