@@ -7,6 +7,7 @@ import CartPage from './pages/CartPage';
 import CheckoutSummaryPage from './pages/CheckoutSummaryPage';
 import OrdersPage from './pages/OrdersPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
+import DriverPage from './pages/DriverPage';
 
 export default function App() {
   const { user, isAuthenticated } = useAuth();
@@ -35,6 +36,10 @@ export default function App() {
 
   if (!isAuthenticated) {
     return <AuthPage onSuccess={() => setCurrentView('catalog')} />;
+  }
+
+  if (user?.role === 'repartidor') {
+    return <DriverPage />;
   }
 
   return (
