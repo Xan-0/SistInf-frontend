@@ -49,7 +49,7 @@ export async function fetchUserProfile(userId) {
 }
 
 export async function updateUserProfile(userId, payload) {
-  return apiRequest(`/api/users/${userId}/`, {
+  return apiRequest(`/api/users/${userId}/profile/`, {
     method: 'PATCH',
     body: payload,
   });

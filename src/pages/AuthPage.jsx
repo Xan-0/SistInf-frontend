@@ -222,36 +222,13 @@ export default function AuthPage({ onSuccess }) {
 
       {/* Columna derecha: Branding TechMarket */}
       <section className="md:col-span-7 lg:col-span-8 flex items-center justify-center p-8">
-        <div className="bg-white border border-slate-200 px-10 py-8 flex flex-col items-center gap-4">
+        <div className="bg-white border-2 border-blue-200 flex flex-col items-center size-120">
           {/* Logo esquemático de circuito/red */}
-          <svg
-            width="140"
-            height="140"
-            viewBox="0 0 120 120"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <circle cx="60" cy="60" r="46" stroke="#0284c7" strokeWidth="6" />
-            <path
-              d="M60 14C46 28 46 42 60 56C74 70 74 84 60 106"
-              stroke="#0284c7"
-              strokeWidth="5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M62 42H88M62 60H96M62 78H84"
-              stroke="#0284c7"
-              strokeWidth="5"
-              strokeLinecap="round"
-            />
-            <circle cx="91" cy="42" r="4" fill="#0284c7" />
-            <circle cx="99" cy="60" r="4" fill="#0284c7" />
-            <circle cx="87" cy="78" r="4" fill="#0284c7" />
-          </svg>
-          <span className="text-4xl font-semibold tracking-tight text-slate-800">
-            Tech<span className="font-normal">Market</span>
-          </span>
+          <img
+            src="/logo-techmarket.png"
+            alt="Logo TechMarket"
+            className="w-100% h-100% object-contain"
+          />
         </div>
       </section>
     </main>

@@ -153,8 +153,13 @@ export default function CheckoutSummaryPage({
     setErrorMessage('');
     setSuccessMessage('');
 
-    if (!areUnitsAvailable() || !isPaymentValid()) {
-      setErrorMessage('Error: Unidades no disponibles o Pago erróneo');
+    if (!areUnitsAvailable()) {
+      setErrorMessage('Error: Unidades no disponibles');
+      return;
+    }
+
+    if (!isPaymentValid()) {
+      setErrorMessage('Error: Pago erróneo');
       return;
     }
 
@@ -164,16 +169,21 @@ export default function CheckoutSummaryPage({
       try {
         await apiRequest('/api/cart/checkout/', {
           method: 'POST',
+
           body: {
             pay_method: payMethod,
             address: address.trim(),
-            distance: Number(distanceMeters),
+            distance_meters: Number(distanceMeters),
             items: items.map((i) => ({
               product_id: i.productId,
               amount: i.amount,
             })),
+            card_number: cardNumber,
+            expiry_date: expiryDate,
+            cvv: cvv,
           },
-        });
+
+      });
       } catch (checkoutErr) {
         if (checkoutErr?.status === 404) {
           await apiRequest('/api/deliveries/', {
@@ -199,7 +209,7 @@ export default function CheckoutSummaryPage({
         totalAmount,
         payMethod,
         address: address.trim(),
-        distance: Number(distanceMeters),
+        distanceMeters: Number(distanceMeters),
       });
     } catch {
       setErrorMessage('Error: Unidades no disponibles o Pago erróneo');
@@ -249,7 +259,7 @@ export default function CheckoutSummaryPage({
                   <div className="flex items-center justify-between gap-2">
                     <button
                       type="button"
-                      onClick={() => setDetailProduct(item)}
+                      onClick={() => setDetailProduct({ ...item })}
                       className="flex-1 bg-lime-200 hover:bg-lime-300 border border-lime-700 text-slate-900 text-sm font-medium py-1.5 rounded-sm cursor-pointer"
                     >
                       Ver Detalles
@@ -272,6 +282,36 @@ export default function CheckoutSummaryPage({
             )}
           </div>
         </section>
+
+        {/* Detalle rápido de producto */}
+        {detailProduct && (
+          <section
+            aria-label="Tarjeta de detalles del producto"
+            className="border border-slate-400 bg-slate-50 p-4 rounded-sm text-slate-900"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <h2 className="text-base font-semibold text-slate-900">
+                  {detailProduct.name}
+                </h2>
+                <p className="text-xs text-slate-800">
+                  {detailProduct.info || 'Sin descripción adicional registrada.'}
+                </p>
+                <p className="text-xs font-medium text-slate-900 pt-1">
+                  Precio unitario: ${detailProduct.price} · Cantidad: {detailProduct.amount} ·
+                  Subtotal: ${Number(detailProduct.price || 0) * Number(detailProduct.amount || 1)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailProduct(null)}
+                className="border border-slate-500 bg-white hover:bg-slate-100 text-slate-900 text-xs font-medium px-3 py-1 cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* Total */}
         <div className="border border-slate-400 px-4 py-2 max-w-xs text-base font-medium text-slate-900">
@@ -512,32 +552,6 @@ export default function CheckoutSummaryPage({
             Cancelar
           </button>
         </div>
-
-        {/* Detalle rápido de producto */}
-        {detailProduct && (
-          <section className="border border-slate-300 bg-slate-50 p-4 text-xs text-slate-800">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="font-semibold text-sm">{detailProduct.name}</h2>
-                <p className="mt-1">
-                  {detailProduct.info || 'Sin descripción adicional.'}
-                </p>
-                <p className="mt-1.5">
-                  Precio unitario: <strong>${detailProduct.price}</strong> |
-                  Cantidad: <strong>{detailProduct.amount}</strong> | Subtotal:{' '}
-                  <strong>${detailProduct.price * detailProduct.amount}</strong>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetailProduct(null)}
-                className="border border-slate-400 bg-white px-2.5 py-1 cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
-          </section>
-        )}
       </div>
     </div>
   );

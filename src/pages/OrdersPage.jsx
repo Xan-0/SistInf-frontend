@@ -76,6 +76,22 @@ export default function OrdersPage({ onNavigate = () => {} }) {
     return Array.from(map.values());
   }, [purchases]);
 
+  const productsForSelectedDelivery = useMemo(() => {
+    if (!errorDeliveryId) return [];
+    const map = new Map();
+    purchases
+      .filter((p) => String(p.delivery) === String(errorDeliveryId))
+      .forEach((p) => {
+        if (!map.has(p.product)) {
+          map.set(p.product, {
+            productId: p.product,
+            productName: p.product_name || `Producto #${p.product}`,
+          });
+        }
+      });
+    return Array.from(map.values());
+  }, [purchases, errorDeliveryId]);
+
   const handleNextPurchases = () => {
     if (purchases.length <= ROW_WINDOW_SIZE) return;
     setPurchaseOffset((prev) =>
@@ -201,28 +217,11 @@ export default function OrdersPage({ onNavigate = () => {} }) {
             className="flex items-center gap-2 cursor-pointer"
             title="TechMarket"
           >
-            <svg
-              width="44"
-              height="44"
-              viewBox="0 0 120 120"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <circle cx="60" cy="60" r="46" stroke="#0284c7" strokeWidth="7" />
-              <path
-                d="M60 14C46 28 46 42 60 56C74 70 74 84 60 106"
-                stroke="#0284c7"
-                strokeWidth="6"
-                strokeLinecap="round"
-              />
-              <path
-                d="M62 42H88M62 60H96M62 78H84"
-                stroke="#0284c7"
-                strokeWidth="6"
-                strokeLinecap="round"
-              />
-            </svg>
+            <img
+              src="/logo-techmarket-sm.png"
+              alt="TechMarket"
+              className="w-11 h-11 object-contain"
+            />
           </button>
 
           <button
@@ -427,7 +426,7 @@ export default function OrdersPage({ onNavigate = () => {} }) {
             <form onSubmit={handleRatingSubmit} className="space-y-3 text-xs">
               <div>
                 <label className="block mb-1 text-slate-700">Producto:</label>
-                {purchasedProducts.length > 0 ? (
+                {productsForSelectedDelivery.length > 0 ? (
                   <select
                     value={ratingProductId}
                     onChange={(e) => setRatingProductId(e.target.value)}
@@ -435,7 +434,7 @@ export default function OrdersPage({ onNavigate = () => {} }) {
                     className="w-full border border-slate-400 bg-white px-2.5 py-1.5"
                   >
                     <option value="">Selecciona un producto...</option>
-                    {purchasedProducts.map((item) => (
+                    {productsForSelectedDelivery.map((item) => (
                       <option key={item.productId} value={item.productId}>
                         {item.productName} (#{item.productId})
                       </option>
