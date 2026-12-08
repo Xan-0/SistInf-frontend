@@ -18,10 +18,9 @@ npm run dev
 ```
 
 ## pendientes
-- flujo repartidor
 - flujo administrador
 
 ## posibles mejoras
 - campos extra (telefono, correo, rut)
 - mejoras en decoración
-- mejoras en seguridad / experiencia
+- mejoras en seguridad / experiencia / errores
