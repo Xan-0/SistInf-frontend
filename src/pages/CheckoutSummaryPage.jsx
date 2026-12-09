@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { apiRequest } from '../api/client';
-import { clearCartRequest } from '../api/cart';
 import { useAuth } from '../context/AuthContext';
 import { AppHeader, Icon, formatCLP, ProductThumb } from '../components/ui';
 
@@ -168,43 +167,22 @@ export default function CheckoutSummaryPage({
 
     setSubmitting(true);
     try {
-      // Intento de envío al backend si existe el endpoint de checkout, con respaldo a /api/deliveries/
-      try {
-        await apiRequest('/api/cart/checkout/', {
-          method: 'POST',
-
-          body: {
-            pay_method: payMethod,
-            address: address.trim(),
-            distance_meters: Number(distanceMeters),
-            items: items.map((i) => ({
-              product_id: i.productId,
-              amount: i.amount,
-            })),
-            card_number: cardNumber,
-            expiry_date: expiryDate,
-            cvv: cvv,
-          },
-
+      // El backend crea Delivery + Purchases, descuenta stock y registra KPIs
+      await apiRequest('/api/cart/checkout/', {
+        method: 'POST',
+        body: {
+          pay_method: payMethod,
+          address: address.trim(),
+          distance_meters: Number(distanceMeters),
+          items: items.map((i) => ({
+            product_id: i.productId,
+            amount: i.amount,
+          })),
+          card_number: cardNumber,
+          expiry_date: expiryDate,
+          cvv: cvv,
+        },
       });
-      } catch (checkoutErr) {
-        if (checkoutErr?.status === 404) {
-          await apiRequest('/api/deliveries/', {
-            method: 'POST',
-            body: {
-              customer: user?.id ?? null,
-              driver: 2, // (temporal) Reemplazar o parametrizar con un user_id válido con rol 'repartidor'
-              pay_method: payMethod,
-              state: 'pendiente',
-              datetime: new Date().toISOString(),
-              distance: distanceMeters,
-            },
-          });
-          await clearCartRequest().catch(() => {});
-        } else {
-          throw checkoutErr;
-        }
-      }
 
       setSuccessMessage('Compra confirmada correctamente.');
       onOrderConfirmed({
@@ -214,8 +192,9 @@ export default function CheckoutSummaryPage({
         address: address.trim(),
         distanceMeters: Number(distanceMeters),
       });
-    } catch {
-      setErrorMessage('Error: Unidades no disponibles o Pago erróneo');
+    } catch (err) {
+      // Muestra el motivo real que devuelve el backend (stock, pago, etc.)
+      setErrorMessage(`Error: ${err?.message || 'Unidades no disponibles o Pago erróneo'}`);
     } finally {
       setSubmitting(false);
     }
