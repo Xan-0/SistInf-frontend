@@ -43,21 +43,23 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-slate-50">
       {lastOrderSummary && currentView === 'catalog' && (
-        <div className="bg-lime-100 border-b border-lime-500 px-6 py-2 text-xs text-slate-900 flex items-center justify-between">
-          <span>
-            Último pedido registrado — Total: <strong>${lastOrderSummary.totalAmount}</strong> ·
-            Método: <strong>{lastOrderSummary.payMethod}</strong> ·
-            Distancia: <strong>{lastOrderSummary.distanceMeters} m</strong>
-          </span>
-          <button
-            type="button"
-            onClick={() => setLastOrderSummary(null)}
-            className="underline cursor-pointer"
-          >
-            Ocultar
-          </button>
+        <div className="tm-container pt-4">
+          <div className="tm-alert-success flex items-center justify-between gap-4">
+            <span>
+              Último pedido registrado. Total: <strong>${lastOrderSummary.totalAmount}</strong> ·
+              Método: <strong>{lastOrderSummary.payMethod}</strong> ·
+              Distancia: <strong>{lastOrderSummary.distanceMeters} m</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => setLastOrderSummary(null)}
+              className="font-medium hover:underline cursor-pointer"
+            >
+              Ocultar
+            </button>
+          </div>
         </div>
       )}
 

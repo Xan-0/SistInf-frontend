@@ -6,6 +6,7 @@ import {
   removeCartItem,
   updateCartItemAmount,
 } from '../api/cart';
+import { AppHeader, Icon, formatCLP, ProductThumb } from '../components/ui';
 
 export default function CartPage({
   onNavigate = () => {},
@@ -167,285 +168,224 @@ export default function CartPage({
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-800">
-      {/* Barra superior */}
-      <header className="border-b border-slate-300 bg-slate-50 px-6 py-2.5 flex justify-end">
-        <button
-          type="button"
-          onClick={logout}
-          className="border border-slate-500 bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-medium px-3 py-1.5 rounded-xs cursor-pointer"
-        >
-          Cerrar Sesión
-        </button>
-      </header>
+    <div className="tm-page">
+      <AppHeader active="cart" onNavigate={onNavigate} user={user} onLogout={logout} />
 
-      {/* Banner de bienvenida */}
-      <div className="px-6 pt-3">
-        <div className="inline-block bg-lime-500 border border-lime-700 text-slate-900 text-sm font-medium px-4 py-1.5 rounded-sm">
-          Bienvenido Sr/a {user?.name || '--------'}
-        </div>
-      </div>
-
-      {/* Navegación + Buscador */}
-      <nav
-        aria-label="Navegación principal"
-        className="px-6 py-4 flex flex-wrap items-center justify-between gap-4"
-      >
-        <div className="flex flex-wrap items-center gap-6">
-          <button
-            type="button"
-            onClick={() => onNavigate('catalog')}
-            className="flex items-center gap-2 cursor-pointer"
-            title="TechMarket"
-          >
-            <img
-              src="/logo-techmarket-sm.png"
-              alt="TechMarket"
-              className="w-11 h-11 object-contain"
-            />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('catalog')}
-            className="text-sm font-medium text-slate-800 hover:text-blue-600 cursor-pointer"
-          >
-            Inicio
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('cart')}
-            className="flex items-center gap-1.5 text-sm font-bold text-blue-700 cursor-pointer"
-          >
-            <span>Mi Carrito</span>
-            <span aria-hidden="true">🛒</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('orders')}
-            className="text-sm font-medium text-slate-800 hover:text-blue-600 cursor-pointer"
-          >
-            Mis pedidos
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('account')}
-            className="flex items-center gap-1.5 text-sm font-medium text-slate-800 hover:text-blue-600 leading-tight text-left cursor-pointer"
-          >
-            <span>
-              Ajustes de
-              <br />
-              cuenta
-            </span>
-            <span aria-hidden="true">✏️</span>
-          </button>
-        </div>
-
-        <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar producto..."
-            aria-label="Buscar producto en el carrito"
-            className="w-56 sm:w-64 border border-slate-400 px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-blue-500"
-          />
-          <button
-            type="submit"
-            className="border border-lime-700 bg-lime-100 hover:bg-lime-200 text-slate-900 text-sm px-3.5 py-1.5 rounded-xs cursor-pointer"
-          >
-            Buscar
-          </button>
-        </form>
-      </nav>
-
-      {/* Cabecera de acción: Comprar y controles adicionales de carrito */}
-      <main className="px-6 pb-10">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-700">
-            <span>
-              Seleccionados: <strong>{selectedItems.length}</strong> de{' '}
-              <strong>{items.length}</strong>
-            </span>
-            <span>|</span>
-            <span>
-              Subtotal seleccionado: <strong>${selectedTotal}</strong>
-            </span>
-            {items.length > 0 && (
-              <button
-                type="button"
-                disabled={clearing}
-                onClick={handleClearCart}
-                className="ml-2 border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 px-2.5 py-1 rounded-xs cursor-pointer disabled:opacity-50"
-              >
-                {clearing ? 'Vaciando...' : 'Vaciar carrito'}
-              </button>
-            )}
+      <main className="tm-container py-8">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+          <div>
+            <h1 className="tm-title">Mi carrito</h1>
+            <p className="tm-subtitle">
+              {loading
+                ? 'Cargando carrito...'
+                : `${items.length} ${items.length === 1 ? 'producto' : 'productos'} en tu carrito`}
+            </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleBuyClick}
-            className="bg-lime-600 hover:bg-lime-700 text-white text-sm font-medium px-8 py-2.5 rounded-md border border-lime-800 cursor-pointer"
-          >
-            Comprar
-          </button>
+          <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                <Icon name="search" className="w-4 h-4" />
+              </span>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar en el carrito"
+                aria-label="Buscar producto en el carrito"
+                className="tm-input w-60 sm:w-72 pl-10"
+              />
+            </div>
+            <button type="submit" className="tm-btn tm-btn-secondary">
+              Buscar
+            </button>
+          </form>
         </div>
 
         {feedback && (
           <div
             role="status"
-            className={`mb-5 px-3 py-2 text-xs border ${
-              feedback.type === 'error'
-                ? 'bg-red-50 border-red-300 text-red-700'
-                : 'bg-lime-50 border-lime-400 text-slate-800'
+            className={`mb-5 flex items-center gap-2 ${
+              feedback.type === 'error' ? 'tm-alert-error' : 'tm-alert-success'
             }`}
           >
+            <Icon name={feedback.type === 'error' ? 'alert' : 'check'} className="w-4 h-4 shrink-0" />
             {feedback.text}
           </div>
         )}
 
         {loading ? (
-          <p className="text-sm text-slate-600 py-8">Cargando carrito...</p>
+          <p className="text-sm text-slate-500 py-12 text-center">Cargando carrito...</p>
         ) : filteredItems.length === 0 ? (
-          <div className="py-10 text-center border border-slate-200 bg-slate-50">
-            <p className="text-sm text-slate-600 mb-3">
-              Tu carrito está vacío.
+          <div className="tm-card py-16 text-center">
+            <div className="mx-auto mb-3 w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+              <Icon name="cart" className="w-6 h-6" />
+            </div>
+            <p className="font-medium text-slate-800">Tu carrito está vacío</p>
+            <p className="text-sm text-slate-500 mt-1 mb-5">
+              Agrega productos desde el catálogo para comenzar tu compra.
             </p>
-            <button
-              type="button"
-              onClick={() => onNavigate('catalog')}
-              className="bg-lime-200 hover:bg-lime-300 border border-lime-700 text-slate-900 text-sm px-4 py-1.5 rounded-xs cursor-pointer"
-            >
+            <button type="button" onClick={() => onNavigate('catalog')} className="tm-btn tm-btn-primary">
               Ir al catálogo
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8 max-w-5xl">
-            {filteredItems.map((item) => {
-              const isSelected = selectedIds.includes(item.productId);
-              const isBusy = busyId === item.productId;
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <div className="lg:col-span-2 space-y-4">
+              {filteredItems.map((item) => {
+                const isSelected = selectedIds.includes(item.productId);
+                const isBusy = busyId === item.productId;
 
-              return (
-                <article
-                  key={item.productId}
-                  className="flex flex-col justify-between"
-                >
-                  <div>
-                    <label className="inline-flex items-center gap-2 text-sm text-slate-800 cursor-pointer mb-2">
+                return (
+                  <article
+                    key={item.productId}
+                    className={`tm-card p-4 flex gap-4 transition-colors ${
+                      isSelected ? 'border-blue-200' : ''
+                    }`}
+                  >
+                    <div className="flex items-start pt-1">
                       <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleSelectItem(item.productId)}
+                        aria-label={`Seleccionar ${item.name}`}
                         className="w-4 h-4 accent-blue-600 cursor-pointer"
                       />
-                      <span>Seleccionar</span>
-                    </label>
+                    </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                      <div className="sm:col-span-5 text-xs text-slate-700 space-y-1.5">
-                        <p className="font-semibold text-sm text-slate-900">
-                          {item.name}
-                        </p>
-                        <p className="text-slate-600">
-                          {item.info ||
-                            'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt'}
-                        </p>
-                        <p className="font-medium text-slate-900">
-                          Precio unitario: ${item.price} — Subtotal: $
-                          {item.subtotal}
-                        </p>
+                    <ProductThumb
+                      name={item.name}
+                      className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl"
+                      emojiClass="text-5xl"
+                    />
 
-                        {/* Controles adicionales de la API de carrito (cantidad y quitar) */}
-                        <div className="pt-1 flex flex-wrap items-center gap-2">
+                    <div className="grow min-w-0 flex flex-col">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h2 className="text-sm font-semibold text-slate-900 leading-snug">
+                            {item.name}
+                          </h2>
+                          <p className="text-sm text-slate-500 mt-0.5 line-clamp-2">
+                            {item.info || 'Sin descripción registrada.'}
+                          </p>
+                        </div>
+                        <p className="text-base font-semibold text-slate-900 whitespace-nowrap">
+                          {formatCLP(item.subtotal)}
+                        </p>
+                      </div>
+
+                      <p className="text-xs text-slate-500 mt-1">
+                        Precio unitario: {formatCLP(item.price)}
+                      </p>
+
+                      <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-2">
+                        <div className="inline-flex items-center rounded-xl border border-slate-200">
                           <button
                             type="button"
                             disabled={isBusy}
-                            onClick={() =>
-                              handleChangeAmount(item, item.amount - 1)
-                            }
+                            onClick={() => handleChangeAmount(item, item.amount - 1)}
                             aria-label={`Disminuir cantidad de ${item.name}`}
-                            className="w-6 h-6 border border-slate-400 bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer disabled:opacity-50"
+                            className="w-8 h-8 flex items-center justify-center text-slate-600 hover:bg-slate-50 rounded-l-xl cursor-pointer disabled:opacity-50"
                           >
-                            -
+                            <Icon name="minus" className="w-4 h-4" />
                           </button>
-                          <span className="text-xs font-semibold px-1">
-                            Cant: {item.amount}
+                          <span className="min-w-8 text-center text-sm font-medium text-slate-900">
+                            {item.amount}
                           </span>
                           <button
                             type="button"
                             disabled={isBusy}
-                            onClick={() =>
-                              handleChangeAmount(item, item.amount + 1)
-                            }
+                            onClick={() => handleChangeAmount(item, item.amount + 1)}
                             aria-label={`Aumentar cantidad de ${item.name}`}
-                            className="w-6 h-6 border border-slate-400 bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer disabled:opacity-50"
+                            className="w-8 h-8 flex items-center justify-center text-slate-600 hover:bg-slate-50 rounded-r-xl cursor-pointer disabled:opacity-50"
                           >
-                            +
+                            <Icon name="plus" className="w-4 h-4" />
                           </button>
+                        </div>
 
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setDetailItem(item)}
+                            className="tm-btn tm-btn-ghost tm-btn-sm"
+                          >
+                            Ver detalles
+                          </button>
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleRemoveItem(item.productId)}
-                            className="ml-1 text-xs text-red-600 underline hover:text-red-800 cursor-pointer disabled:opacity-50"
+                            className="tm-btn tm-btn-danger tm-btn-sm"
                           >
+                            <Icon name="trash" className="w-4 h-4" />
                             {isBusy ? 'Actualizando...' : 'Quitar'}
                           </button>
                         </div>
                       </div>
-
-                      <div className="sm:col-span-7 flex flex-col items-center">
-                        <div className="aspect-4/3 w-full max-w-64 bg-slate-400 text-white flex flex-col items-center justify-center p-3 text-center">
-                          <span className="text-base">Image cap</span>
-                          <span className="text-xs mt-1">{item.name}</span>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => setDetailItem(item)}
-                          className="mt-2.5 w-full max-w-64 bg-lime-200 hover:bg-lime-300 border border-lime-700 text-slate-900 text-sm py-1.5 rounded-sm cursor-pointer"
-                        >
-                          Ver Detalles
-                        </button>
-                      </div>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
+                  </article>
+                );
+              })}
+            </div>
+
+            <aside className="tm-section-box lg:sticky lg:top-24 space-y-4">
+              <h2 className="tm-panel-title">Resumen</h2>
+              <dl className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">Productos seleccionados</dt>
+                  <dd className="font-medium text-slate-900">
+                    {selectedItems.length} de {items.length}
+                  </dd>
+                </div>
+                <div className="flex justify-between pt-3 border-t border-slate-100">
+                  <dt className="text-slate-500">Subtotal</dt>
+                  <dd className="text-lg font-semibold text-slate-900">{formatCLP(selectedTotal)}</dd>
+                </div>
+              </dl>
+
+              <button type="button" onClick={handleBuyClick} className="tm-btn tm-btn-primary w-full py-3">
+                Comprar
+              </button>
+              <button
+                type="button"
+                disabled={clearing}
+                onClick={handleClearCart}
+                className="tm-btn tm-btn-secondary w-full"
+              >
+                {clearing ? 'Vaciando...' : 'Vaciar carrito'}
+              </button>
+            </aside>
           </div>
         )}
 
-        {/* Panel rápido de detalles al pulsar "Ver Detalles" */}
         {detailItem && (
           <section
             aria-label="Detalles del producto en el carrito"
-            className="mt-8 max-w-3xl border border-slate-300 bg-slate-50 p-4"
+            className="tm-section-box mt-6 max-w-3xl"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Detalles: {detailItem.name}
-                </h2>
-                <p className="text-xs text-slate-700 mt-1">
+                <h2 className="tm-panel-title">{detailItem.name}</h2>
+                <p className="text-sm text-slate-600 mt-1">
                   {detailItem.info || 'Sin descripción adicional registrada.'}
                 </p>
-                <p className="text-xs text-slate-800 mt-2">
-                  Precio unitario: <strong>${detailItem.price}</strong> |
-                  Cantidad: <strong>{detailItem.amount}</strong> | Subtotal:{' '}
-                  <strong>${detailItem.subtotal}</strong>
-                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <span className="tm-badge tm-badge-neutral">
+                    Precio unitario: {formatCLP(detailItem.price)}
+                  </span>
+                  <span className="tm-badge tm-badge-neutral">Cantidad: {detailItem.amount}</span>
+                  <span className="tm-badge tm-badge-info">
+                    Subtotal: {formatCLP(detailItem.subtotal)}
+                  </span>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setDetailItem(null)}
-                className="text-xs border border-slate-400 bg-white px-2.5 py-1 cursor-pointer"
+                aria-label="Cerrar detalles"
+                className="tm-btn tm-btn-ghost tm-btn-sm"
               >
-                Cerrar
+                <Icon name="close" className="w-4 h-4" />
               </button>
             </div>
           </section>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { fetchUserProfile, updateUserProfile } from '../api/orders';
+import { AppHeader, Icon } from '../components/ui';
 import { setStoredSession, getStoredSession } from '../api/client';
 
 export default function AccountSettingsPage({ onNavigate = () => {} }) {
@@ -76,127 +77,101 @@ export default function AccountSettingsPage({ onNavigate = () => {} }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800 flex flex-col">
-      {/* Barra superior */}
-      <header className="border-b border-slate-300 bg-slate-50 px-6 py-2.5 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => onNavigate('catalog')}
-          className="text-xs font-medium text-blue-700 underline cursor-pointer"
-        >
-          ← Volver al Catálogo
-        </button>
+    <div className="tm-page">
+      <AppHeader active="account" onNavigate={onNavigate} user={user} onLogout={logout} />
 
-        <button
-          type="button"
-          onClick={logout}
-          className="border border-slate-500 bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-medium px-3 py-1.5 rounded-xs cursor-pointer"
-        >
-          Cerrar Sesión
-        </button>
-      </header>
+      <main className="tm-container py-8">
+        <div className="max-w-xl mx-auto">
+          <h1 className="tm-title">Mi cuenta</h1>
+          <p className="tm-subtitle">Actualiza tus datos de acceso y de entrega.</p>
 
-      {/* Tarjeta centrada tipo Login/Register sin logo */}
-      <main className="flex-1 flex items-center justify-center p-6">
-        <div className="w-full max-w-sm bg-white border border-slate-300 p-6">
-          <h1 className="text-lg font-medium text-slate-800 pb-3 mb-5 border-b border-slate-200">
-            Ajustes de la cuenta
-          </h1>
+          <div className="tm-card p-6 mt-6">
+            {loading ? (
+              <p className="text-sm text-slate-500">Cargando datos...</p>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div>
+                  <label htmlFor="account-name" className="tm-label">
+                    Usuario
+                  </label>
+                  <input
+                    id="account-name"
+                    type="text"
+                    required
+                    autoComplete="username"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Tu nombre de usuario"
+                    className="tm-input"
+                  />
+                </div>
 
-          {loading ? (
-            <p className="text-xs text-slate-600">Cargando datos...</p>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="account-name"
-                  className="block text-xs text-slate-600 mb-1"
-                >
-                  Nombre de Usuario o Correo Electrónico
-                </label>
-                <input
-                  id="account-name"
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="nombre o nombre@email.com"
-                  className="w-full border border-slate-300 px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-blue-500"
-                />
-              </div>
+                <div>
+                  <label htmlFor="account-password" className="tm-label">
+                    Nueva contraseña
+                  </label>
+                  <input
+                    id="account-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Déjala vacía para mantener la actual"
+                    className="tm-input"
+                  />
+                </div>
 
-              <div>
-                <label
-                  htmlFor="account-password"
-                  className="block text-xs text-slate-600 mb-1"
-                >
-                  Nueva Password (dejar vacío para mantener):
-                </label>
-                <input
-                  id="account-password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full border border-slate-300 px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-blue-500"
-                />
-              </div>
+                <div>
+                  <label htmlFor="account-distance" className="tm-label">
+                    Distancia desde el origen (metros)
+                  </label>
+                  <input
+                    id="account-distance"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={distance}
+                    onChange={(e) => setDistance(e.target.value)}
+                    placeholder="Ej. 4500"
+                    className="tm-input"
+                  />
+                </div>
 
-              <div>
-                <label
-                  htmlFor="account-distance"
-                  className="block text-xs text-slate-600 mb-1"
-                >
-                  Distancia desde origen (metros):
-                </label>
-                <input
-                  id="account-distance"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={distance}
-                  onChange={(e) => setDistance(e.target.value)}
-                  placeholder="Ej. 4500"
-                  className="w-full border border-slate-300 px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-blue-500"
-                />
-              </div>
+                <div className="flex items-center gap-2 text-sm text-slate-600">
+                  Rol actual
+                  <span className="tm-badge tm-badge-info capitalize">{user?.role}</span>
+                </div>
 
-              <div className="text-xs text-slate-600">
-                Rol actual: <strong className="capitalize">{user?.role}</strong>
-              </div>
+                {feedback && (
+                  <p
+                    role="status"
+                    className={`flex items-center gap-2 ${
+                      feedback.type === 'error' ? 'tm-alert-error' : 'tm-alert-success'
+                    }`}
+                  >
+                    <Icon
+                      name={feedback.type === 'error' ? 'alert' : 'check'}
+                      className="w-4 h-4 shrink-0"
+                    />
+                    {feedback.text}
+                  </p>
+                )}
 
-              {feedback && (
-                <p
-                  role="status"
-                  className={`text-xs ${
-                    feedback.type === 'error'
-                      ? 'text-red-600'
-                      : 'text-emerald-700'
-                  }`}
-                >
-                  {feedback.text}
-                </p>
-              )}
-
-              <div className="pt-2 flex items-center justify-between gap-3">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="bg-blue-500 hover:bg-blue-600 disabled:opacity-60 text-white text-sm font-medium px-4 py-2 rounded-xs cursor-pointer"
-                >
-                  {saving ? 'Guardando...' : 'Guardar cambios'}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigate('catalog')}
-                  className="border border-slate-400 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm px-3.5 py-2 rounded-xs cursor-pointer"
-                >
-                  Cancelar
-                </button>
-              </div>
-            </form>
-          )}
+                <div className="pt-1 flex items-center gap-3">
+                  <button type="submit" disabled={saving} className="tm-btn tm-btn-primary">
+                    {saving ? 'Guardando...' : 'Guardar cambios'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('catalog')}
+                    className="tm-btn tm-btn-secondary"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
       </main>
     </div>

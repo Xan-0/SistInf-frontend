@@ -6,6 +6,7 @@ import {
   fetchProducts,
   fetchSuppliers,
 } from '../api/catalog';
+import { AppHeader, Icon, formatCLP, ProductThumb } from '../components/ui';
 
 //const PAGE_SIZE = 8; //si se quiere hacer 4x2
 const API_PAGE_SIZE = 20; //de acuerdo con PAGE_SIZE en backend/config/settings.py
@@ -103,328 +104,284 @@ export default function CatalogPage({
   const totalPages = Math.max(1, Math.ceil(totalCount / API_PAGE_SIZE));
   const visibleProducts = products;
 
+
+  const categoryName = (id) => categories.find((c) => c.category_id === id)?.name;
+  const supplierName = (id) => suppliers.find((s) => s.supplier_id === id)?.name;
+  const hasFilters = Boolean(selectedCategory || selectedSupplier || maxPrice || ordering);
+
+  const fieldClass = 'tm-input';
+
   return (
-    <div className="min-h-screen bg-white text-slate-800">
-      {/* Barra superior: Cerrar Sesión */}
-      <header className="border-b border-slate-300 bg-slate-50 px-6 py-2.5 flex justify-end">
-        <button
-          type="button"
-          onClick={logout}
-          className="border border-slate-500 bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-medium px-3 py-1.5 rounded-xs cursor-pointer"
-        >
-          Cerrar Sesión
-        </button>
-      </header>
+    <div className="tm-page">
+      <AppHeader active="catalog" onNavigate={onNavigate} user={user} onLogout={logout} />
 
-      {/* Banner de bienvenida */}
-      <div className="px-6 pt-3">
-        <div className="inline-block bg-lime-500 border border-lime-700 text-slate-900 text-sm font-medium px-4 py-1.5 rounded-sm">
-          Bienvenido Sr/a {user?.name || '--------'}
-        </div>
-      </div>
+      <main className="tm-container py-8">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+          <div>
+            <h1 className="tm-title">Catálogo</h1>
+            <p className="tm-subtitle">
+              {loading
+                ? 'Cargando productos...'
+                : `${totalCount} ${totalCount === 1 ? 'producto disponible' : 'productos disponibles'}`}
+            </p>
+          </div>
 
-      {/* Barra de navegación principal + buscador */}
-      <nav
-        aria-label="Navegación principal"
-        className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4"
-      >
-        <div className="flex flex-wrap items-center gap-6">
-          <button
-            type="button"
-            onClick={() => {
-              setPage(1);
-              setActiveSearch('');
-              setSearchInput('');
-              onNavigate('catalog');
-            }}
-            className="flex items-center gap-2 text-left cursor-pointer"
-            title="TechMarket"
-          >
-            <img
-              src="/logo-techmarket-sm.png"
-              alt="TechMarket"
-              className="w-11 h-11 object-contain"
-            />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('catalog')}
-            className="text-sm font-medium text-slate-800 hover:text-blue-600 cursor-pointer"
-          >
-            Inicio
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('cart')}
-            className="flex items-center gap-1.5 text-sm font-medium text-slate-800 hover:text-blue-600 cursor-pointer"
-          >
-            <span>Mi carrito</span>
-            <span aria-hidden="true">🛒</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('orders')}
-            className="text-sm font-medium text-slate-800 hover:text-blue-600 cursor-pointer"
-          >
-            Mis pedidos
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('account')}
-            className="flex items-center gap-1.5 text-sm font-medium text-slate-800 hover:text-blue-600 leading-tight text-left cursor-pointer"
-          >
-            <span>
-              Ajustes de
-              <br />
-              cuenta
-            </span>
-            <span aria-hidden="true">✏️</span>
-          </button>
-        </div>
-
-        <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Buscar producto..."
-            aria-label="Buscar producto"
-            className="w-56 sm:w-64 border border-slate-400 px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-blue-500"
-          />
-          <button
-            type="submit"
-            className="border border-lime-700 bg-lime-100 hover:bg-lime-200 text-slate-900 text-sm px-3.5 py-1.5 rounded-xs cursor-pointer"
-          >
-            Buscar
-          </button>
-        </form>
-      </nav>
-
-      {/* Contenido principal: Catálogo y Filtro */}
-      <main className="px-6 py-5">
-        <div className="flex items-center justify-between gap-4 mb-5">
-          <span className="inline-block bg-lime-200 border border-lime-700 text-slate-900 text-base font-medium px-5 py-1 rounded-sm">
-            Catálogo
-          </span>
-
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setFilterOpen((prev) => !prev)}
-              aria-expanded={filterOpen}
-              className="inline-flex items-stretch border border-slate-500 bg-white text-sm text-slate-900 cursor-pointer"
-            >
-              <span className="px-3 py-1">Filtro</span>
-              <span className="px-2 py-1 bg-sky-200 border-l border-slate-500 text-xs flex items-center">
-                ▼
-              </span>
-            </button>
-
-            {filterOpen && (
-              <div className="absolute right-0 mt-1 w-72 bg-white border border-slate-400 shadow-md p-4 z-20 space-y-3">
-                <div>
-                  <label className="block text-xs text-slate-600 mb-1">
-                    Categoría
-                  </label>
-                  <select
-                    value={selectedCategory}
-                    onChange={(e) => {
-                      setPage(1);
-                      setSelectedCategory(e.target.value);
-                    }}
-                    className="w-full border border-slate-300 px-2 py-1 text-sm"
-                  >
-                    <option value="">Todas</option>
-                    {categories.map((cat) => (
-                      <option key={cat.category_id} value={cat.category_id}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs text-slate-600 mb-1">
-                    Marca / Proveedor
-                  </label>
-                  <select
-                    value={selectedSupplier}
-                    onChange={(e) => {
-                      setPage(1);
-                      setSelectedSupplier(e.target.value);
-                    }}
-                    className="w-full border border-slate-300 px-2 py-1 text-sm"
-                  >
-                    <option value="">Todos</option>
-                    {suppliers.map((sup) => (
-                      <option key={sup.supplier_id} value={sup.supplier_id}>
-                        {sup.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs text-slate-600 mb-1">
-                    Precio máximo
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={maxPrice}
-                    onChange={(e) => {
-                      setPage(1);
-                      setMaxPrice(e.target.value);
-                    }}
-                    placeholder="Ej. 250000"
-                    className="w-full border border-slate-300 px-2 py-1 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs text-slate-600 mb-1">
-                    Ordenar por
-                  </label>
-                  <select
-                    value={ordering}
-                    onChange={(e) => {
-                      setPage(1);
-                      setOrdering(e.target.value);
-                    }}
-                    className="w-full border border-slate-300 px-2 py-1 text-sm"
-                  >
-                    <option value="">Por defecto</option>
-                    <option value="price">Precio: menor a mayor</option>
-                    <option value="-price">Precio: mayor a menor</option>
-                    <option value="name">Nombre: A - Z</option>
-                  </select>
-                </div>
-
-                <div className="flex justify-between pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategory('');
-                      setSelectedSupplier('');
-                      setMaxPrice('');
-                      setOrdering('');
-                      setPage(1);
-                    }}
-                    className="text-xs text-slate-600 underline cursor-pointer"
-                  >
-                    Limpiar filtros
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFilterOpen(false)}
-                    className="text-xs bg-slate-200 px-2.5 py-1 border border-slate-400 cursor-pointer"
-                  >
-                    Cerrar
-                  </button>
-                </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                  <Icon name="search" className="w-4 h-4" />
+                </span>
+                <input
+                  type="search"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Buscar producto"
+                  aria-label="Buscar producto"
+                  className="tm-input w-60 sm:w-72 pl-10"
+                />
               </div>
-            )}
+              <button type="submit" className="tm-btn tm-btn-primary">
+                Buscar
+              </button>
+            </form>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setFilterOpen((prev) => !prev)}
+                aria-expanded={filterOpen}
+                className={`tm-btn tm-btn-secondary ${hasFilters ? 'border-blue-300 text-blue-700' : ''}`}
+              >
+                <Icon name="filter" className="w-4 h-4" />
+                Filtros
+                {hasFilters && <span className="w-2 h-2 rounded-full bg-blue-600" />}
+              </button>
+
+              {filterOpen && (
+                <div className="absolute right-0 mt-2 w-80 tm-card p-5 z-20 space-y-4 shadow-lg">
+                  <div>
+                    <label className="tm-label">Categoría</label>
+                    <select
+                      value={selectedCategory}
+                      onChange={(e) => {
+                        setPage(1);
+                        setSelectedCategory(e.target.value);
+                      }}
+                      className={fieldClass}
+                    >
+                      <option value="">Todas</option>
+                      {categories.map((cat) => (
+                        <option key={cat.category_id} value={cat.category_id}>
+                          {cat.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="tm-label">Marca / Proveedor</label>
+                    <select
+                      value={selectedSupplier}
+                      onChange={(e) => {
+                        setPage(1);
+                        setSelectedSupplier(e.target.value);
+                      }}
+                      className={fieldClass}
+                    >
+                      <option value="">Todos</option>
+                      {suppliers.map((sup) => (
+                        <option key={sup.supplier_id} value={sup.supplier_id}>
+                          {sup.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="tm-label">Precio máximo</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={maxPrice}
+                      onChange={(e) => {
+                        setPage(1);
+                        setMaxPrice(e.target.value);
+                      }}
+                      placeholder="Ej. 250000"
+                      className={fieldClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="tm-label">Ordenar por</label>
+                    <select
+                      value={ordering}
+                      onChange={(e) => {
+                        setPage(1);
+                        setOrdering(e.target.value);
+                      }}
+                      className={fieldClass}
+                    >
+                      <option value="">Por defecto</option>
+                      <option value="price">Precio: menor a mayor</option>
+                      <option value="-price">Precio: mayor a menor</option>
+                      <option value="name">Nombre: A - Z</option>
+                    </select>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory('');
+                        setSelectedSupplier('');
+                        setMaxPrice('');
+                        setOrdering('');
+                        setPage(1);
+                      }}
+                      className="text-sm text-slate-500 hover:text-slate-800 cursor-pointer"
+                    >
+                      Limpiar filtros
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFilterOpen(false)}
+                      className="tm-btn tm-btn-soft tm-btn-sm"
+                    >
+                      Listo
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {feedback && (
           <div
             role="status"
-            className={`mb-4 px-3 py-2 text-xs border ${
-              feedback.type === 'error'
-                ? 'bg-red-50 border-red-300 text-red-700'
-                : 'bg-lime-50 border-lime-400 text-slate-800'
+            className={`mb-5 flex items-center gap-2 ${
+              feedback.type === 'error' ? 'tm-alert-error' : 'tm-alert-success'
             }`}
           >
+            <Icon name={feedback.type === 'error' ? 'alert' : 'check'} className="w-4 h-4 shrink-0" />
             {feedback.text}
           </div>
         )}
 
         {loading ? (
-          <p className="text-sm text-slate-600 py-8">Cargando productos...</p>
+          <p className="text-sm text-slate-500 py-12 text-center">Cargando productos...</p>
         ) : visibleProducts.length === 0 ? (
-          <p className="text-sm text-slate-600 py-8">
-            No se encontraron productos con los criterios actuales.
-          </p>
+          <div className="tm-card py-16 text-center">
+            <div className="mx-auto mb-3 w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+              <Icon name="search" className="w-6 h-6" />
+            </div>
+            <p className="font-medium text-slate-800">No encontramos productos</p>
+            <p className="text-sm text-slate-500 mt-1">
+              Prueba con otra búsqueda o cambia los filtros.
+            </p>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {visibleProducts.map((product) => (
-              <article
-                key={product.product_id}
-                className="flex flex-col"
-              >
-                <div className="aspect-4/3 w-full bg-slate-400 text-white flex flex-col items-center justify-center p-4 text-center">
-                  <span className="text-base font-normal">Image cap</span>
-                  <span className="text-xs mt-1 font-medium">
-                    {product.name}
-                  </span>
-                </div>
-
-                <div className="mt-2 flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-slate-900">
-                    Precio: ${product.price}
-                  </p>
-
-                  <button
-                    type="button"
-                    disabled={addingId === product.product_id || product.stock <= 0}
-                    onClick={() => handleAddToCart(product)}
-                    title={
-                      product.stock <= 0
-                        ? 'Sin stock'
-                        : `Agregar ${product.name} al carrito`
-                    }
-                    className="text-lg leading-none px-1.5 py-0.5 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {visibleProducts.map((product) => {
+              const outOfStock = product.stock <= 0;
+              const lowStock = !outOfStock && product.stock <= 5;
+              const category = categoryName(product.category);
+              const supplier = supplierName(product.supplier);
+              return (
+                <article
+                  key={product.product_id}
+                  className="tm-card p-3 flex flex-col transition-shadow hover:shadow-md"
+                >
+                  <ProductThumb
+                    name={product.name}
+                    className="aspect-4/3 w-full rounded-xl"
+                    emojiClass="text-6xl"
+                    iconClass="w-14 h-14"
                   >
-                    {addingId === product.product_id ? '⏳' : '🛒'}
-                  </button>
-                </div>
-              </article>
-            ))}
+                    {(outOfStock || lowStock) && (
+                      <span
+                        className={`absolute top-2.5 left-2.5 tm-badge ${
+                          outOfStock ? 'tm-badge-bad' : 'tm-badge-warn'
+                        }`}
+                      >
+                        {outOfStock ? 'Sin stock' : `Quedan ${product.stock}`}
+                      </span>
+                    )}
+                  </ProductThumb>
+
+                  <div className="px-1.5 pt-3 pb-1 flex flex-col grow">
+                    {(category || supplier) && (
+                      <p className="text-xs text-slate-500 truncate">
+                        {[category, supplier].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                    <h2 className="mt-0.5 text-sm font-semibold text-slate-900 leading-snug line-clamp-2 min-h-10">
+                      {product.name}
+                    </h2>
+
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <p className="text-lg font-semibold text-slate-900">
+                        {formatCLP(product.price)}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={addingId === product.product_id || outOfStock}
+                        onClick={() => handleAddToCart(product)}
+                        title={outOfStock ? 'Sin stock' : `Agregar ${product.name} al carrito`}
+                        className="tm-btn tm-btn-primary tm-btn-sm"
+                      >
+                        <Icon name="cart" className="w-4 h-4" />
+                        {addingId === product.product_id ? 'Agregando' : 'Agregar'}
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
 
-        {/* Paginación */}
-        <footer className="mt-8 flex items-center justify-center gap-2 text-sm text-slate-800">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="underline disabled:opacity-40 cursor-pointer"
-          >
-            &lt;&lt; Prev
-          </button>
+        {totalPages > 1 && (
+          <nav aria-label="Paginación" className="mt-10 flex items-center justify-center gap-1.5">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="tm-btn tm-btn-secondary tm-btn-sm"
+              aria-label="Página anterior"
+            >
+              <Icon name="chevronLeft" className="w-4 h-4" />
+            </button>
 
-          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
-            (pageNum) => (
+            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
               <button
                 key={pageNum}
                 type="button"
                 onClick={() => setPage(pageNum)}
-                className={`px-1 cursor-pointer ${
+                aria-current={pageNum === page ? 'page' : undefined}
+                className={`min-w-9 h-9 rounded-lg text-sm font-medium cursor-pointer ${
                   pageNum === page
-                    ? 'font-bold underline text-blue-700'
-                    : 'underline'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 {pageNum}
               </button>
-            )
-          )}
+            ))}
 
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="underline disabled:opacity-40 cursor-pointer"
-          >
-            Next &gt;&gt;
-          </button>
-        </footer>
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="tm-btn tm-btn-secondary tm-btn-sm"
+              aria-label="Página siguiente"
+            >
+              <Icon name="chevronRight" className="w-4 h-4" />
+            </button>
+          </nav>
+        )}
       </main>
     </div>
   );

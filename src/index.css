@@ -1,16 +1,20 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------
+   TechMarket - sistema visual
+   Fondo gris azulado muy claro, tarjetas blancas con bordes suaves,
+   esquinas redondeadas, un solo color de acento (azul).
+------------------------------------------------------------------- */
+
 @layer base {
   :root {
-    --tm-bg: #f8fafc;
+    --tm-bg: #f5f7fb;
     --tm-surface: #ffffff;
     --tm-text: #0f172a;
-    --tm-muted: #475569;
-    --tm-border: #cbd5e1;
-    --tm-primary: #0284c7;
-    --tm-primary-hover: #0369a1;
-    --tm-accent: #65a30d;
-    --tm-accent-hover: #4d7c0f;
+    --tm-muted: #64748b;
+    --tm-border: #e2e8f0;
+    --tm-primary: #2563eb;
+    --tm-primary-hover: #1d4ed8;
   }
 
   html,
@@ -19,88 +23,153 @@
     padding: 0;
     background-color: var(--tm-bg);
     color: var(--tm-text);
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
+  h1, h2, h3, h4, h5, h6 {
     color: var(--tm-text);
     font-weight: 600;
+  }
+
+  button {
+    font-family: inherit;
   }
 }
 
 @layer components {
-  /* Contenedores y tarjetas */
+  /* Estructura de pagina */
+  .tm-page {
+    @apply min-h-screen bg-slate-50 text-slate-800;
+  }
+
+  .tm-container {
+    @apply mx-auto w-full max-w-6xl px-6;
+  }
+
+  .tm-title {
+    @apply text-2xl font-semibold tracking-tight text-slate-900;
+  }
+
+  .tm-subtitle {
+    @apply text-sm text-slate-500 mt-1;
+  }
+
+  /* Tarjetas y paneles */
   .tm-card {
-    @apply bg-white border border-slate-300 rounded-md shadow-xs;
+    @apply bg-white border border-slate-200 rounded-2xl shadow-sm;
   }
 
   .tm-section-box {
-    @apply bg-white border border-slate-300 rounded-xl p-4;
+    @apply bg-white border border-slate-200 rounded-2xl shadow-sm p-5;
+  }
+
+  .tm-panel-title {
+    @apply text-base font-semibold text-slate-900;
   }
 
   /* Formularios */
   .tm-label {
-    @apply block text-xs font-medium text-slate-700 mb-1;
+    @apply block text-xs font-medium text-slate-500 mb-1.5;
   }
 
   .tm-input {
-    @apply w-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 rounded-xs
-           focus:outline-none focus:border-sky-600 focus:ring-1 focus:ring-sky-600;
+    @apply w-full border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 rounded-xl
+           placeholder:text-slate-400
+           focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100
+           disabled:bg-slate-50 disabled:text-slate-500;
   }
 
-  /* Botones reutilizables */
+  /* Botones */
   .tm-btn {
-    @apply inline-flex items-center justify-center gap-1.5 text-sm font-medium px-4 py-2 rounded-sm
+    @apply inline-flex items-center justify-center gap-2 text-sm font-medium px-4 py-2.5 rounded-xl
            transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
+  .tm-btn-sm {
+    @apply px-3 py-1.5 text-xs rounded-lg;
+  }
+
   .tm-btn-primary {
-    @apply bg-sky-600 hover:bg-sky-700 text-white border border-sky-700;
+    @apply bg-blue-600 hover:bg-blue-700 text-white shadow-sm;
   }
 
   .tm-btn-success {
-    @apply bg-lime-600 hover:bg-lime-700 text-white border border-lime-800;
+    @apply bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm;
   }
 
   .tm-btn-soft {
-    @apply bg-lime-200 hover:bg-lime-300 text-slate-900 border border-lime-700;
+    @apply bg-blue-50 hover:bg-blue-100 text-blue-700;
   }
 
   .tm-btn-secondary {
-    @apply bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-400;
+    @apply bg-white hover:bg-slate-50 text-slate-700 border border-slate-200;
+  }
+
+  .tm-btn-ghost {
+    @apply bg-transparent hover:bg-slate-100 text-slate-600;
   }
 
   .tm-btn-danger {
-    @apply bg-red-600 hover:bg-red-700 text-white border border-red-700;
+    @apply bg-red-50 hover:bg-red-100 text-red-700;
   }
 
-  /* Etiquetas y alertas */
+  /* Etiquetas de estado */
+  .tm-badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize;
+  }
+
+  .tm-badge-ok {
+    @apply bg-emerald-50 text-emerald-700;
+  }
+
+  .tm-badge-warn {
+    @apply bg-amber-50 text-amber-700;
+  }
+
+  .tm-badge-bad {
+    @apply bg-red-50 text-red-700;
+  }
+
+  .tm-badge-info {
+    @apply bg-blue-50 text-blue-700;
+  }
+
+  .tm-badge-neutral {
+    @apply bg-slate-100 text-slate-600;
+  }
+
   .tm-badge-welcome {
-    @apply inline-block bg-lime-500 border border-lime-700 text-slate-900 text-sm font-medium px-4 py-1.5 rounded-sm;
+    @apply inline-flex items-center rounded-full bg-blue-50 text-blue-700 text-sm font-medium px-3.5 py-1;
   }
 
+  /* Alertas */
   .tm-alert-error {
-    @apply border border-red-400 bg-red-50 text-red-700 text-xs px-3 py-2 rounded-xs;
+    @apply border border-red-200 bg-red-50 text-red-700 text-sm px-4 py-3 rounded-xl;
   }
 
   .tm-alert-success {
-    @apply border border-lime-600 bg-lime-50 text-slate-900 text-xs px-3 py-2 rounded-xs;
-  }
-}
-
-@layer base {
-  body {
-    color: #0f172a;
-    background-color: #ffffff;
+    @apply border border-emerald-200 bg-emerald-50 text-emerald-800 text-sm px-4 py-3 rounded-xl;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    color: #0f172a;
+  .tm-alert-info {
+    @apply border border-blue-100 bg-blue-50 text-blue-800 text-sm px-4 py-3 rounded-xl;
+  }
+
+  /* Tablas */
+  .tm-table {
+    @apply w-full text-sm text-left;
+  }
+
+  .tm-table thead th {
+    @apply text-xs font-medium uppercase tracking-wide text-slate-500 bg-slate-50 px-4 py-3 border-b border-slate-200;
+  }
+
+  .tm-table tbody td {
+    @apply px-4 py-3 border-b border-slate-100 text-slate-700;
+  }
+
+  .tm-table tbody tr:last-child td {
+    @apply border-b-0;
   }
 }
