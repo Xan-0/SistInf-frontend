@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { Icon } from '../components/ui';
 
 const ROLES = [
   { value: 'cliente', label: 'Cliente' },
@@ -67,74 +68,74 @@ export default function AuthPage({ onSuccess }) {
 
   const displayedError = roleError || error;
 
-  return (
-    <main className="min-h-screen grid grid-cols-1 md:grid-cols-12 bg-slate-100">
-      {/* Columna izquierda: Tarjeta de Login / Sign Up */}
-      <section className="md:col-span-5 lg:col-span-4 flex items-center justify-center p-6 border-b md:border-b-0 md:border-r border-slate-300 bg-slate-50">
-        <div className="w-full max-w-sm bg-white border border-slate-300 p-6">
-          <h1 className="text-lg font-medium text-slate-800 pb-3 mb-5 border-b border-slate-200">
-            {mode === 'login' ? 'Iniciar Sesión' : 'Registrarse'}
-          </h1>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+  return (
+    <main className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="flex flex-col items-center mb-8">
+          <img src="/logo-techmarket-sm.png" alt="" className="w-14 h-14 object-contain" />
+          <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">
+            Tech<span className="text-blue-600">Market</span>
+          </p>
+          <p className="text-sm text-slate-500 mt-1">Tienda de productos tecnológicos</p>
+        </div>
+
+        <div className="tm-card p-8">
+          <h1 className="text-xl font-semibold text-slate-900">
+            {mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
+          </h1>
+          <p className="text-sm text-slate-500 mt-1 mb-6">
+            {mode === 'login'
+              ? 'Ingresa con tu usuario y elige tu rol.'
+              : 'Completa los datos para registrarte.'}
+          </p>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label
-                htmlFor="auth-identifier"
-                className="block text-xs text-slate-600 mb-1"
-              >
-                Nombre de Usuario o Correo Electrónico
+              <label htmlFor="auth-identifier" className="tm-label">
+                Usuario
               </label>
               <input
                 id="auth-identifier"
                 type="text"
                 required
+                autoComplete="username"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="nombre o nombre@email.com"
-                className="w-full border border-slate-300 px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-blue-500"
+                placeholder="Tu nombre de usuario"
+                className="tm-input"
               />
             </div>
 
             <div>
-              <label
-                htmlFor="auth-password"
-                className="block text-xs text-slate-600 mb-1"
-              >
-                Password:
+              <label htmlFor="auth-password" className="tm-label">
+                Contraseña
               </label>
               <input
                 id="auth-password"
                 type="password"
                 required
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full border border-slate-300 px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-blue-500"
+                placeholder="Tu contraseña"
+                className="tm-input"
               />
             </div>
 
-            {displayedError && (
-              <p role="alert" className="text-xs text-red-600 flex items-center gap-1.5">
-                <span aria-hidden="true">✕</span>
-                <span>{displayedError}</span>
-              </p>
-            )}
-
-            {statusMessage && (
-              <p role="status" className="text-xs text-emerald-700">
-                {statusMessage}
-              </p>
-            )}
-
-            <fieldset className="border border-slate-300 p-3">
-              <legend className="text-xs text-slate-700 px-1">
-                {mode === 'login' ? 'Iniciar sesión como:' : 'Registrarse como:'}
+            <fieldset>
+              <legend className="tm-label">
+                {mode === 'login' ? 'Entrar como' : 'Registrarme como'}
               </legend>
-              <div className="space-y-2 mt-1">
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100">
                 {ROLES.map((roleOption) => (
                   <label
                     key={roleOption.value}
-                    className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"
+                    className={`text-center text-sm font-medium py-2 rounded-lg cursor-pointer transition-colors ${
+                      selectedRole === roleOption.value
+                        ? 'bg-white text-blue-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
                   >
                     <input
                       type="radio"
@@ -142,9 +143,9 @@ export default function AuthPage({ onSuccess }) {
                       value={roleOption.value}
                       checked={selectedRole === roleOption.value}
                       onChange={() => setSelectedRole(roleOption.value)}
-                      className="accent-blue-600"
+                      className="sr-only"
                     />
-                    <span>{roleOption.label}</span>
+                    {roleOption.label}
                   </label>
                 ))}
               </div>
@@ -152,11 +153,8 @@ export default function AuthPage({ onSuccess }) {
 
             {mode === 'signup' && selectedRole === 'repartidor' && (
               <div>
-                <label
-                  htmlFor="auth-distance"
-                  className="block text-xs text-slate-600 mb-1"
-                >
-                  Distancia (opcional):
+                <label htmlFor="auth-distance" className="tm-label">
+                  Distancia (opcional)
                 </label>
                 <input
                   id="auth-distance"
@@ -165,27 +163,39 @@ export default function AuthPage({ onSuccess }) {
                   value={distance}
                   onChange={(e) => setDistance(e.target.value)}
                   placeholder="Ej. 10"
-                  className="w-full border border-slate-300 px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-blue-500"
+                  className="tm-input"
                 />
               </div>
             )}
 
-            <div className="pt-1">
-              <button
-                type="submit"
-                disabled={loading}
-                className="bg-blue-500 hover:bg-blue-600 disabled:opacity-60 text-white text-sm font-medium px-4 py-2 rounded-xs cursor-pointer"
-              >
-                {loading
-                  ? 'Procesando...'
-                  : mode === 'login'
-                    ? 'Iniciar sesión'
-                    : 'Crear cuenta'}
-              </button>
-            </div>
+            {displayedError && (
+              <p role="alert" className="tm-alert-error flex items-center gap-2">
+                <Icon name="alert" className="w-4 h-4 shrink-0" />
+                <span>{displayedError}</span>
+              </p>
+            )}
+
+            {statusMessage && (
+              <p role="status" className="tm-alert-success flex items-center gap-2">
+                <Icon name="check" className="w-4 h-4 shrink-0" />
+                <span>{statusMessage}</span>
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="tm-btn tm-btn-primary w-full py-3"
+            >
+              {loading
+                ? 'Procesando...'
+                : mode === 'login'
+                  ? 'Iniciar sesión'
+                  : 'Crear cuenta'}
+            </button>
 
             {mode === 'login' && (
-              <div>
+              <div className="text-center">
                 <button
                   type="button"
                   onClick={() =>
@@ -193,44 +203,26 @@ export default function AuthPage({ onSuccess }) {
                       'Recuperación de contraseña no disponible en este entorno.'
                     )
                   }
-                  className="text-xs text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                  className="text-sm text-slate-500 hover:text-slate-800 cursor-pointer"
                 >
                   ¿Olvidaste tu contraseña?
                 </button>
               </div>
             )}
           </form>
-
-          <hr className="my-5 border-slate-200" />
-
-          <div>
-            <p className="text-xs text-slate-700 mb-2">
-              {mode === 'login' ? '¿No tienes cuenta?' : '¿Ya tienes cuenta?'}
-            </p>
-            <button
-              type="button"
-              onClick={() =>
-                handleSwitchMode(mode === 'login' ? 'signup' : 'login')
-              }
-              className="bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium px-4 py-1.5 rounded-xs cursor-pointer"
-            >
-              {mode === 'login' ? 'Registrar' : 'Volver a Iniciar sesión'}
-            </button>
-          </div>
         </div>
-      </section>
 
-      {/* Columna derecha: Branding TechMarket */}
-      <section className="md:col-span-7 lg:col-span-8 flex items-center justify-center p-8">
-        <div className="bg-white border-2 border-blue-200 flex flex-col items-center size-120">
-          {/* Logo esquemático de circuito/red */}
-          <img
-            src="/logo-techmarket.png"
-            alt="Logo TechMarket"
-            className="w-100% h-100% object-contain"
-          />
-        </div>
-      </section>
+        <p className="mt-6 text-center text-sm text-slate-600">
+          {mode === 'login' ? '¿No tienes cuenta?' : '¿Ya tienes cuenta?'}{' '}
+          <button
+            type="button"
+            onClick={() => handleSwitchMode(mode === 'login' ? 'signup' : 'login')}
+            className="font-medium text-blue-600 hover:text-blue-700 cursor-pointer"
+          >
+            {mode === 'login' ? 'Regístrate' : 'Inicia sesión'}
+          </button>
+        </p>
+      </div>
     </main>
   );
 }

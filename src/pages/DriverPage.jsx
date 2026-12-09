@@ -6,6 +6,7 @@ import {
     fetchProductsForLookup,
     fetchProductRatings,
 } from '../api/driver';
+import { AppHeader, Icon } from '../components/ui';
 
 const DELIVERY_STATES = [
   { value: 'en camino', label: 'En camino' },
@@ -211,67 +212,40 @@ export default function DriverPage() {
     }
   };
 
+
+  const stateBadge = (state) => {
+    const s = String(state || '').toLowerCase();
+    if (s === 'entregado') return 'tm-badge tm-badge-ok';
+    if (s === 'en camino') return 'tm-badge tm-badge-info';
+    if (s === 'rechazado' || s.startsWith('perdido')) return 'tm-badge tm-badge-bad';
+    return 'tm-badge tm-badge-neutral';
+  };
+
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      {/* Barra superior */}
-      <header className="border-b border-slate-300 bg-slate-50 px-6 py-2.5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <img
-            src="/logo-techmarket.png"
-            alt="TechMarket"
-            className="w-9 h-9 object-contain"
-          />
-          <span className="text-sm font-semibold text-slate-900">
-            TechMarket — Reparto
-          </span>
-        </div>
+    <div className="tm-page">
+      <AppHeader nav={false} user={user} onLogout={logout} />
 
-        <button
-          type="button"
-          onClick={logout}
-          className="tm-btn tm-btn-secondary text-xs px-3 py-1.5"
-        >
-          Cerrar Sesión
-        </button>
-      </header>
-
-      {/* Banner de bienvenida */}
-      <div className="px-6 pt-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-block bg-slate-100 border border-slate-500 text-slate-900 text-sm font-medium px-4 py-1.5 rounded-xs">
-          Bienvenido Repartidor {user?.name || 'n°nnnn'}
-        </div>
-
-        <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={showAllStates}
-            onChange={(e) => setShowAllStates(e.target.checked)}
-          />
-          <span>Mostrar también entregados</span>
-        </label>
-      </div>
-
-      <main className="px-6 py-5 max-w-6xl mx-auto">
-        {feedback && (
-          <div
-            role="status"
-            className={`mb-4 ${
-              feedback.type === 'error' ? 'tm-alert-error' : 'tm-alert-success'
-            }`}
-          >
-            {feedback.text}
+      <main className="tm-container py-8 space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="tm-title">Mis entregas</h1>
+            <p className="tm-subtitle">
+              Revisa tus pedidos asignados y registra su estado.
+            </p>
           </div>
-        )}
 
-        <div className="tm-card p-6 space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h1 className="text-2xl font-semibold text-slate-900 leading-tight">
-              Entregas
-              <br />
-              Pendientes
-            </h1>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="inline-flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showAllStates}
+                onChange={(e) => setShowAllStates(e.target.checked)}
+                className="w-4 h-4 rounded accent-blue-600"
+              />
+              <span>Mostrar también entregados</span>
+            </label>
 
-            <div className="flex items-center border border-slate-400 bg-white">
+            <div>
               <label htmlFor="driver-sort" className="sr-only">
                 Ordenar por
               </label>
@@ -279,51 +253,53 @@ export default function DriverPage() {
                 id="driver-sort"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="px-3 py-1.5 text-sm text-slate-800 bg-white focus:outline-none cursor-pointer"
+                className="tm-input w-auto cursor-pointer"
               >
-                <option value="delivery_id">ordenar por..</option>
-                <option value="customer_name">Nombre Cliente</option>
+                <option value="delivery_id">Ordenar por…</option>
+                <option value="customer_name">Nombre del cliente</option>
                 <option value="state">Estado</option>
               </select>
-              <span className="px-2 py-1.5 bg-sky-200 border-l border-slate-400 text-xs">
-                ▼
-              </span>
             </div>
           </div>
+        </div>
 
-          {/* Tabla + Mapa esquemático de ruta */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-7 overflow-x-auto">
-              <table className="w-full border-collapse border border-slate-400 text-sm">
+        {feedback && (
+          <div
+            role="status"
+            className={`flex items-center gap-2 ${
+              feedback.type === 'error' ? 'tm-alert-error' : 'tm-alert-success'
+            }`}
+          >
+            <Icon
+              name={feedback.type === 'error' ? 'alert' : 'check'}
+              className="w-4 h-4 shrink-0"
+            />
+            {feedback.text}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 tm-card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="tm-table">
                 <thead>
-                  <tr className="bg-slate-50 text-sky-700 font-medium">
-                    <th className="border border-slate-400 px-3 py-2 text-center">
-                      ID
-                    </th>
-                    <th className="border border-slate-400 px-3 py-2 text-center">
-                      Direccion
-                    </th>
-                    <th className="border border-slate-400 px-3 py-2 text-center">
-                      Nombre Cliente
-                    </th>
+                  <tr>
+                    <th>ID</th>
+                    <th>Dirección</th>
+                    <th>Cliente</th>
+                    <th>Estado</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td
-                        colSpan="3"
-                        className="border border-slate-400 px-3 py-6 text-center text-xs text-slate-600"
-                      >
+                      <td colSpan="4" className="py-10 text-center text-slate-500">
                         Cargando entregas...
                       </td>
                     </tr>
                   ) : displayedDeliveries.length === 0 ? (
                     <tr>
-                      <td
-                        colSpan="3"
-                        className="border border-slate-400 px-3 py-6 text-center text-xs text-slate-600"
-                      >
+                      <td colSpan="4" className="py-10 text-center text-slate-500">
                         No hay entregas pendientes asignadas.
                       </td>
                     </tr>
@@ -331,24 +307,23 @@ export default function DriverPage() {
                     displayedDeliveries.map((del) => {
                       const isSelected =
                         selectedDelivery?.delivery_id === del.delivery_id;
-                      const addressText = `Sector cliente #${del.customer} (${del.state})`;
+                      const addressText = `Sector cliente #${del.customer}`;
 
                       return (
                         <tr
                           key={del.delivery_id}
                           onClick={() => setSelectedDelivery(del)}
-                          className={`cursor-pointer ${
-                            isSelected ? 'bg-sky-100/80' : 'hover:bg-slate-50'
+                          className={`cursor-pointer transition-colors ${
+                            isSelected ? 'bg-blue-50/70' : 'hover:bg-slate-50'
                           }`}
                         >
-                          <td className="border border-slate-400 px-3 py-2 text-sky-800 font-medium">
+                          <td className="font-medium text-slate-900">
                             #{del.delivery_id}
                           </td>
-                          <td className="border border-slate-400 px-3 py-2 text-sky-800">
-                            {addressText}
-                          </td>
-                          <td className="border border-slate-400 px-3 py-2 text-sky-800">
-                            {del.customer_name || `Cliente #${del.customer}`}
+                          <td>{addressText}</td>
+                          <td>{del.customer_name || `Cliente #${del.customer}`}</td>
+                          <td>
+                            <span className={stateBadge(del.state)}>{del.state}</span>
                           </td>
                         </tr>
                       );
@@ -357,122 +332,226 @@ export default function DriverPage() {
                 </tbody>
               </table>
             </div>
-
-            {/* Mapa de referencia de reparto */}
-            <div className="lg:col-span-5 flex flex-col items-center">
-              <div className="w-64 h-64 border border-slate-400 bg-amber-50 p-3 flex flex-col justify-between">
-                <div className="grid grid-cols-4 gap-1.5 opacity-85">
-                  <div className="h-9 bg-emerald-200 border border-emerald-400" />
-                  <div className="h-9 bg-orange-200 border border-orange-300" />
-                  <div className="h-9 bg-amber-200 border border-amber-300" />
-                  <div className="h-9 bg-orange-200 border border-orange-300" />
-                  <div className="h-10 bg-orange-200 border border-orange-300 col-span-2 flex items-center justify-center text-base">
-                    🚶
-                  </div>
-                  <div className="h-10 bg-emerald-200 border border-emerald-400" />
-                  <div className="h-10 bg-orange-300 border border-orange-400" />
-                </div>
-
-                <div className="bg-white/95 border border-slate-400 p-2 text-xs text-slate-800">
-                  <p className="font-semibold">Base: Coquimbo, Chile</p>
-                  {selectedDelivery ? (
-                    <p>
-                      Pedido #{selectedDelivery.delivery_id} · Estado:{' '}
-                      <strong>{selectedDelivery.state}</strong> · Est:{' '}
-                      {selectedDelivery.est_delivery_time ?? '—'} min
-                    </p>
-                  ) : (
-                    <p>Selecciona un pedido para ver su detalle.</p>
-                  )}
-                </div>
-              </div>
-            </div>
           </div>
 
-          {/* Botones inferiores */}
-            <div className="pt-2 flex flex-wrap items-center gap-4">
-            <button
-                type="button"
-                onClick={openRegisterModal}
-                className="bg-lime-400 hover:bg-lime-500 text-slate-900 font-medium text-sm px-6 py-3 rounded-xl border border-lime-700 cursor-pointer"
-            >
-                Registrar Entrega
-            </button>
-
-            <button
-                type="button"
-                onClick={() =>
-                isLookupOpen
-                    ? setIsLookupOpen(false)
-                    : handleInspectProduct(lookupProductId)
-                }
-                className="tm-btn tm-btn-secondary px-5 py-3 rounded-xl"
-            >
-                {isLookupOpen ? 'Ocultar Stock y Ratings' : 'Consultar Stock y Ratings'}
-            </button>
+          <aside className="lg:col-span-4 tm-card p-5 space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 text-blue-700">
+                <Icon name="truck" className="w-5 h-5" />
+              </span>
+              <div>
+                <p className="tm-panel-title">Detalle del pedido</p>
+                <p className="text-xs text-slate-500">Base: Coquimbo, Chile</p>
+              </div>
             </div>
-          
+
+            {selectedDelivery ? (
+              <dl className="space-y-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <dt className="text-slate-500">Pedido</dt>
+                  <dd className="font-medium text-slate-900">
+                    #{selectedDelivery.delivery_id}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-slate-500">Estado</dt>
+                  <dd>
+                    <span className={stateBadge(selectedDelivery.state)}>
+                      {selectedDelivery.state}
+                    </span>
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-slate-500">Tiempo estimado</dt>
+                  <dd className="font-medium text-slate-900">
+                    {selectedDelivery.est_delivery_time ?? '—'} min
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="text-sm text-slate-500">
+                Selecciona un pedido para ver su detalle.
+              </p>
+            )}
+          </aside>
         </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={openRegisterModal}
+            className="tm-btn tm-btn-primary px-5 py-3"
+          >
+            <Icon name="check" className="w-4 h-4" />
+            Registrar entrega
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              isLookupOpen
+                ? setIsLookupOpen(false)
+                : handleInspectProduct(lookupProductId)
+            }
+            className="tm-btn tm-btn-secondary px-5 py-3"
+          >
+            <Icon name="box" className="w-4 h-4" />
+            {isLookupOpen ? 'Ocultar stock y ratings' : 'Consultar stock y ratings'}
+          </button>
+        </div>
+
+        {/* Consulta de stock y ratings de producto */}
+        {isLookupOpen && (
+          <section
+            aria-label="Consulta de stock y ratings de producto"
+            className="tm-card p-5 space-y-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <label htmlFor="lookup-product-select" className="tm-label mb-0">
+                  Producto
+                </label>
+                <select
+                  id="lookup-product-select"
+                  value={lookupProductId}
+                  onChange={(e) => handleInspectProduct(e.target.value)}
+                  className="tm-input w-auto min-w-56"
+                >
+                  {productsList.map((prod) => (
+                    <option key={prod.product_id} value={prod.product_id}>
+                      #{prod.product_id} · {prod.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsLookupOpen(false)}
+                className="tm-btn tm-btn-secondary tm-btn-sm"
+              >
+                <Icon name="close" className="w-4 h-4" />
+                Cerrar
+              </button>
+            </div>
+
+            {selectedLookupProduct && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <p className="text-xs text-slate-500">Stock disponible</p>
+                  <p className="text-lg font-semibold text-slate-900 mt-1">
+                    {selectedLookupProduct.stock} unidades
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <p className="text-xs text-slate-500">Promedio de rating</p>
+                  <p className="text-lg font-semibold text-slate-900 mt-1">
+                    {averageScore ? `${averageScore} / 5` : 'Sin calificaciones'}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-slate-50 p-4">
+                  <p className="text-xs text-slate-500">Total de reseñas</p>
+                  <p className="text-lg font-semibold text-slate-900 mt-1">
+                    {lookupRatings.length}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Comentarios y puntuaciones
+              </h3>
+              {loadingLookup ? (
+                <p className="text-sm text-slate-500">Cargando ratings...</p>
+              ) : lookupRatings.length === 0 ? (
+                <p className="text-sm text-slate-500">
+                  Este producto aún no tiene calificaciones registradas.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {lookupRatings.map((r) => (
+                    <li
+                      key={r.id}
+                      className="rounded-xl border border-slate-200 p-3.5 text-sm text-slate-800"
+                    >
+                      <div className="flex items-center justify-between font-medium">
+                        <span>Usuario #{r.user}</span>
+                        <span className="tm-badge tm-badge-info">
+                          Puntuación: {r.score} / 5
+                        </span>
+                      </div>
+                      <p className="text-slate-600 mt-1.5">
+                        {r.comment || 'Sin comentario escrito.'}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        )}
       </main>
 
-      {/* Ventana / Modal "Registro" (editar-pedido.png) */}
+      {/* Modal de registro de estado */}
       {isRegisterOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Registro de estado de entrega"
-          className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50"
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50"
         >
-          <div className="w-full max-w-xl bg-white border border-slate-500 shadow-lg p-6 space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-300 pb-2">
-              <h2 className="text-lg font-normal text-slate-600">Registro</h2>
+          <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl p-6 space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-slate-900">
+                Registrar estado de entrega
+              </h2>
               <button
                 type="button"
                 onClick={() => setIsRegisterOpen(false)}
                 aria-label="Cerrar ventana de registro"
-                className="w-6 h-6 rounded-full border-2 border-sky-500 text-sky-600 text-xs flex items-center justify-center cursor-pointer"
+                className="tm-btn tm-btn-ghost tm-btn-sm"
               >
-                ✕
+                <Icon name="close" className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveDelivery} className="space-y-4">
-              <div className="flex items-center border border-slate-300 rounded-md overflow-hidden">
-                <label
-                  htmlFor="reg-delivery-id"
-                  className="w-24 bg-slate-100 border-r border-slate-300 px-3 py-2 text-center text-sm text-slate-600"
-                >
-                  ID
-                </label>
-                <input
-                  id="reg-delivery-id"
-                  type="number"
-                  required
-                  value={editId}
-                  onChange={(e) => setEditId(e.target.value)}
-                  className="flex-1 px-3 py-2 text-sm text-slate-900 focus:outline-none"
-                />
+            <form onSubmit={handleSaveDelivery} className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="reg-delivery-id" className="tm-label">
+                    ID del pedido
+                  </label>
+                  <input
+                    id="reg-delivery-id"
+                    type="number"
+                    required
+                    value={editId}
+                    onChange={(e) => setEditId(e.target.value)}
+                    className="tm-input"
+                  />
+                </div>
+
+                <div>
+                  <span className="tm-label">Hora</span>
+                  <p className="tm-input bg-slate-50 text-slate-600">
+                    Automática ({autoTimeLabel})
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center border border-slate-300 rounded-md overflow-hidden">
-                <span className="w-24 bg-slate-100 border-r border-slate-300 px-3 py-2 text-center text-sm text-slate-600">
-                  Hora
-                </span>
-                <span className="flex-1 px-3 py-2 text-sm text-slate-800">
-                  Hora automatica ({autoTimeLabel})
-                </span>
-              </div>
-
-              <div className="pt-1">
-                <p className="text-sm text-slate-900 mb-2">Estado del Pedido</p>
-                <fieldset className="border border-slate-400 p-4 max-w-64 space-y-2.5">
+              <fieldset>
+                <legend className="tm-label">Estado del pedido</legend>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {DELIVERY_STATES.map((st) => (
                     <label
                       key={st.value}
-                      className={`flex items-center gap-2.5 text-sm cursor-pointer ${
+                      className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-sm cursor-pointer transition-colors ${
                         selectedState === st.value
-                          ? 'text-sky-600 font-medium'
-                          : 'text-slate-600'
+                          ? 'border-blue-500 bg-blue-50 text-blue-700 font-medium'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                       }`}
                     >
                       <input
@@ -481,130 +560,30 @@ export default function DriverPage() {
                         value={st.value}
                         checked={selectedState === st.value}
                         onChange={() => setSelectedState(st.value)}
-                        className="w-4 h-4 accent-sky-600"
+                        className="w-4 h-4 accent-blue-600"
                       />
                       <span>{st.label}</span>
                     </label>
                   ))}
-                </fieldset>
-              </div>
+                </div>
+              </fieldset>
 
-              <div className="pt-3 flex items-center justify-center gap-6">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="bg-slate-200 hover:bg-slate-300 border border-slate-400 text-slate-700 font-medium text-base px-6 py-2.5 rounded-lg cursor-pointer disabled:opacity-50"
-                >
-                  {saving ? 'Guardando...' : 'Guardar cambios'}
-                </button>
-
+              <div className="flex items-center justify-end gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => setIsRegisterOpen(false)}
-                  className="bg-slate-200 hover:bg-slate-300 border border-slate-400 text-slate-700 font-medium text-base px-6 py-2.5 rounded-lg cursor-pointer"
+                  className="tm-btn tm-btn-secondary"
                 >
                   Cancelar
+                </button>
+                <button type="submit" disabled={saving} className="tm-btn tm-btn-primary">
+                  {saving ? 'Guardando...' : 'Guardar cambios'}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
-    
-    {/* Tarjeta / Subventana de Stock y Ratings */}
-    {isLookupOpen && (
-    <section
-        aria-label="Consulta de stock y ratings de producto"
-        className="border border-slate-400 bg-slate-50 rounded-xl p-4 space-y-4"
-    >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 pb-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-            <label
-            htmlFor="lookup-product-select"
-            className="text-xs font-semibold text-slate-900"
-            >
-            Producto:
-            </label>
-            <select
-            id="lookup-product-select"
-            value={lookupProductId}
-            onChange={(e) => handleInspectProduct(e.target.value)}
-            className="tm-input w-auto min-w-56"
-            >
-            {productsList.map((prod) => (
-                <option key={prod.product_id} value={prod.product_id}>
-                #{prod.product_id} — {prod.name}
-                </option>
-            ))}
-            </select>
-        </div>
-
-        <button
-            type="button"
-            onClick={() => setIsLookupOpen(false)}
-            className="tm-btn tm-btn-secondary text-xs px-3 py-1"
-        >
-            Cerrar
-        </button>
-        </div>
-
-        {selectedLookupProduct && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="bg-white border border-slate-300 p-3 rounded-sm">
-            <p className="text-slate-500">Stock disponible</p>
-            <p className="text-base font-bold text-slate-900 mt-0.5">
-                {selectedLookupProduct.stock} unidades
-            </p>
-            </div>
-
-            <div className="bg-white border border-slate-300 p-3 rounded-sm">
-            <p className="text-slate-500">Promedio de rating</p>
-            <p className="text-base font-bold text-slate-900 mt-0.5">
-                {averageScore ? `${averageScore} / 5 ⭐` : 'Sin calificaciones'}
-            </p>
-            </div>
-
-            <div className="bg-white border border-slate-300 p-3 rounded-sm">
-            <p className="text-slate-500">Total de reseñas</p>
-            <p className="text-base font-bold text-slate-900 mt-0.5">
-                {lookupRatings.length}
-            </p>
-            </div>
-        </div>
-        )}
-
-        <div className="space-y-2">
-        <h3 className="text-xs font-semibold text-slate-900">
-            Comentarios y puntuaciones
-        </h3>
-        {loadingLookup ? (
-            <p className="text-xs text-slate-600">Cargando ratings...</p>
-        ) : lookupRatings.length === 0 ? (
-            <p className="text-xs text-slate-600">
-            Este producto aún no tiene calificaciones registradas.
-            </p>
-        ) : (
-            <ul className="space-y-2">
-            {lookupRatings.map((r) => (
-                <li
-                key={r.id}
-                className="bg-white border border-slate-300 p-2.5 rounded-sm text-xs text-slate-800"
-                >
-                <div className="flex items-center justify-between font-medium">
-                    <span>Usuario #{r.user}</span>
-                    <span>Puntuación: {r.score} / 5</span>
-                </div>
-                <p className="text-slate-600 mt-1">
-                    {r.comment || 'Sin comentario escrito.'}
-                </p>
-                </li>
-            ))}
-            </ul>
-        )}
-        </div>
-    </section>
-    )}
-
     </div>
   );
 }

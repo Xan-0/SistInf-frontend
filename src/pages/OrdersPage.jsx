@@ -6,8 +6,33 @@ import {
   fetchCustomerDeliveries,
   fetchCustomerPurchases,
 } from '../api/orders';
+import { AppHeader, Icon, ProductThumb } from '../components/ui';
 
 const ROW_WINDOW_SIZE = 4;
+
+function stateBadgeClass(state) {
+  const s = String(state || '').toLowerCase();
+  if (s.includes('entregado')) return 'tm-badge-ok';
+  if (s.includes('camino')) return 'tm-badge-info';
+  if (s.includes('rechazado') || s.includes('perdido')) return 'tm-badge-bad';
+  return 'tm-badge-neutral';
+}
+
+function SubpanelHeader({ title, onClose }) {
+  return (
+    <div className="flex items-center justify-between mb-5">
+      <h2 className="tm-panel-title">{title}</h2>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Cerrar"
+        className="tm-btn tm-btn-ghost tm-btn-sm"
+      >
+        <Icon name="close" className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
 
 export default function OrdersPage({ onNavigate = () => {} }) {
   const { user, logout } = useAuth();
@@ -185,253 +210,100 @@ export default function OrdersPage({ onNavigate = () => {} }) {
     deliveryOffset + ROW_WINDOW_SIZE
   );
 
+
   return (
-    <div className="min-h-screen bg-white text-slate-800">
-      {/* Barra superior */}
-      <header className="border-b border-slate-300 bg-slate-50 px-6 py-2.5 flex justify-end">
-        <button
-          type="button"
-          onClick={logout}
-          className="border border-slate-500 bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-medium px-3 py-1.5 rounded-xs cursor-pointer"
-        >
-          Cerrar Sesión
-        </button>
-      </header>
+    <div className="tm-page">
+      <AppHeader active="orders" onNavigate={onNavigate} user={user} onLogout={logout} />
 
-      {/* Banner de bienvenida */}
-      <div className="px-6 pt-3">
-        <div className="inline-block bg-lime-500 border border-lime-700 text-slate-900 text-sm font-medium px-4 py-1.5 rounded-sm">
-          Bienvenido Sr/a {user?.name || '--------'}
-        </div>
-      </div>
+      <main className="tm-container py-8 space-y-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="tm-title">Mis pedidos</h1>
+            <p className="tm-subtitle">Revisa tus compras, el estado de tus entregas y reporta problemas.</p>
+          </div>
 
-      {/* Navegación + Buscador */}
-      <nav
-        aria-label="Navegación principal"
-        className="px-6 py-4 flex flex-wrap items-center justify-between gap-4"
-      >
-        <div className="flex flex-wrap items-center gap-6">
-          <button
-            type="button"
-            onClick={() => onNavigate('catalog')}
-            className="flex items-center gap-2 cursor-pointer"
-            title="TechMarket"
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              loadOrdersData();
+            }}
+            className="flex items-center gap-2"
           >
-            <img
-              src="/logo-techmarket-sm.png"
-              alt="TechMarket"
-              className="w-11 h-11 object-contain"
-            />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('catalog')}
-            className="text-sm font-medium text-slate-800 hover:text-blue-600 cursor-pointer"
-          >
-            Inicio
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('cart')}
-            className="flex items-center gap-1.5 text-sm font-medium text-slate-800 hover:text-blue-600 cursor-pointer"
-          >
-            <span>Mi carrito</span>
-            <span aria-hidden="true">🛒</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('orders')}
-            className="text-sm font-bold text-blue-700 cursor-pointer"
-          >
-            Mis pedidos
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('account')}
-            className="flex items-center gap-1.5 text-sm font-medium text-slate-800 hover:text-blue-600 leading-tight text-left cursor-pointer"
-          >
-            <span>
-              Ajustes de
-              <br />
-              cuenta
-            </span>
-            <span aria-hidden="true">✏️</span>
-          </button>
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                <Icon name="search" className="w-4 h-4" />
+              </span>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar producto"
+                aria-label="Buscar en mis pedidos"
+                className="tm-input w-60 sm:w-72 pl-10"
+              />
+            </div>
+            <button type="submit" className="tm-btn tm-btn-primary">
+              Buscar
+            </button>
+          </form>
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            loadOrdersData();
-          }}
-          className="flex items-center gap-2"
-        >
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar producto..."
-            aria-label="Buscar en mis pedidos"
-            className="w-56 sm:w-64 border border-slate-400 px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:border-blue-500"
-          />
-          <button
-            type="submit"
-            className="border border-lime-700 bg-lime-100 hover:bg-lime-200 text-slate-900 text-sm px-3.5 py-1.5 rounded-xs cursor-pointer"
-          >
-            Buscar
-          </button>
-        </form>
-      </nav>
-
-      <main className="px-6 pb-10 space-y-6">
         {feedback && (
           <div
             role="status"
-            className={`px-4 py-2 text-xs border ${
-              feedback.type === 'error'
-                ? 'bg-red-50 border-red-300 text-red-700'
-                : 'bg-lime-50 border-lime-500 text-slate-900'
+            className={`flex items-center gap-2 ${
+              feedback.type === 'error' ? 'tm-alert-error' : 'tm-alert-success'
             }`}
           >
+            <Icon name={feedback.type === 'error' ? 'alert' : 'check'} className="w-4 h-4 shrink-0" />
             {feedback.text}
           </div>
         )}
 
-        {/* Sección 1: Historial de compras */}
-        <section aria-label="Historial de compras">
-          <div className="flex justify-end mb-1">
-            <button
-              type="button"
-              onClick={handleNextPurchases}
-              title="Siguientes compras"
-              className="border border-slate-400 bg-white hover:bg-slate-100 px-2.5 py-0.5 text-xs font-semibold cursor-pointer"
-            >
-              &gt;&gt;
-            </button>
-          </div>
-
-          <div className="border border-slate-400 rounded-2xl p-4 flex flex-col lg:flex-row items-stretch gap-4">
-            <div className="lg:w-36 border border-slate-400 rounded-xl p-3 flex flex-col items-center justify-center text-center text-sm font-medium text-slate-900 shrink-0">
-              <span>Historial</span>
-              <span>de</span>
-              <span>compras</span>
-              <span className="mt-1 text-xs">&gt;&gt;</span>
-            </div>
-
-            {loading ? (
-              <p className="text-xs text-slate-500 self-center">
-                Cargando historial...
-              </p>
-            ) : visiblePurchases.length === 0 ? (
-              <p className="text-xs text-slate-500 self-center">
-                Aún no tienes compras registradas.
-              </p>
-            ) : (
-              <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {visiblePurchases.map((purchase) => (
-                  <article
-                    key={purchase.id}
-                    className="border border-slate-300 bg-slate-50 flex flex-col justify-between"
-                  >
-                    <div className="h-20 bg-slate-400 text-white flex items-center justify-center text-xs">
-                      Image cap
-                    </div>
-                    <div className="p-2 text-xs text-slate-800 space-y-0.5">
-                      <p className="font-semibold truncate">
-                        {purchase.product_name || `Producto #${purchase.product}`}
-                      </p>
-                      <p>
-                        Pedido #{purchase.delivery} · Cant: {purchase.amount}
-                      </p>
-                      <p>Estado: {purchase.delivery_state || 'N/A'}</p>
-                      <p className="text-[11px] text-slate-500">
-                        {purchase.delivery_datetime
-                          ? new Date(purchase.delivery_datetime).toLocaleDateString()
-                          : ''}
-                      </p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Botones centrales: Calificar, Reportar y Servicio al Cliente */}
-        <section className="flex flex-wrap items-center justify-center gap-6 sm:gap-12 py-2">
+        {/* Acciones */}
+        <section aria-label="Acciones" className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={() =>
-              setActiveSubpanel((prev) => (prev === 'rate' ? 'none' : 'rate'))
-            }
-            className="bg-lime-200 hover:bg-lime-300 border border-lime-700 text-slate-900 text-sm font-medium px-6 py-3 rounded-lg cursor-pointer"
+            onClick={() => setActiveSubpanel((prev) => (prev === 'rate' ? 'none' : 'rate'))}
+            className={`tm-btn ${activeSubpanel === 'rate' ? 'tm-btn-primary' : 'tm-btn-secondary'}`}
           >
-            Calificar
-            <br />
-            productos
+            <Icon name="star" className="w-4 h-4" />
+            Calificar productos
           </button>
 
           <button
             type="button"
-            onClick={() =>
-              setActiveSubpanel((prev) =>
-                prev === 'report' ? 'none' : 'report'
-              )
-            }
-            className="bg-red-200 hover:bg-red-300 border border-red-400 text-slate-900 text-sm font-medium px-6 py-3 rounded-lg cursor-pointer"
+            onClick={() => setActiveSubpanel((prev) => (prev === 'report' ? 'none' : 'report'))}
+            className={`tm-btn ${activeSubpanel === 'report' ? 'tm-btn-primary' : 'tm-btn-secondary'}`}
           >
-            Reportar
-            <br />
-            extravíos/daños
+            <Icon name="alert" className="w-4 h-4" />
+            Reportar extravíos o daños
           </button>
 
           <button
             type="button"
-            onClick={() =>
-              setActiveSubpanel((prev) =>
-                prev === 'support' ? 'none' : 'support'
-              )
-            }
-            className="bg-sky-200 hover:bg-sky-300 border border-sky-400 text-slate-900 text-sm font-medium px-6 py-3 rounded-lg cursor-pointer"
+            onClick={() => setActiveSubpanel((prev) => (prev === 'support' ? 'none' : 'support'))}
+            className={`tm-btn ${activeSubpanel === 'support' ? 'tm-btn-primary' : 'tm-btn-secondary'}`}
           >
-            Servicio al
-            <br />
-            Cliente 📢
+            <Icon name="user" className="w-4 h-4" />
+            Servicio al cliente
           </button>
         </section>
 
-        {/* Sub-ventanas simples según acción */}
+        {/* Sub-paneles */}
         {activeSubpanel === 'rate' && (
-          <section
-            aria-label="Formulario para calificar productos"
-            className="max-w-lg mx-auto border border-lime-700 bg-lime-50/60 p-4 rounded-md"
-          >
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Calificar producto
-              </h2>
-              <button
-                type="button"
-                onClick={() => setActiveSubpanel('none')}
-                className="text-xs underline cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
+          <section aria-label="Formulario para calificar productos" className="tm-section-box max-w-xl">
+            <SubpanelHeader title="Calificar producto" onClose={() => setActiveSubpanel('none')} />
 
-            <form onSubmit={handleRatingSubmit} className="space-y-3 text-xs">
+            <form onSubmit={handleRatingSubmit} className="space-y-4">
               <div>
-                <label className="block mb-1 text-slate-700">Producto:</label>
+                <label className="tm-label">Producto</label>
                 {productsForSelectedDelivery.length > 0 ? (
                   <select
                     value={ratingProductId}
                     onChange={(e) => setRatingProductId(e.target.value)}
                     required
-                    className="w-full border border-slate-400 bg-white px-2.5 py-1.5"
+                    className="tm-input"
                   >
                     <option value="">Selecciona un producto...</option>
                     {productsForSelectedDelivery.map((item) => (
@@ -448,19 +320,17 @@ export default function OrdersPage({ onNavigate = () => {} }) {
                     value={ratingProductId}
                     onChange={(e) => setRatingProductId(e.target.value)}
                     placeholder="ID de producto"
-                    className="w-full border border-slate-400 bg-white px-2.5 py-1.5"
+                    className="tm-input"
                   />
                 )}
               </div>
 
               <div>
-                <label className="block mb-1 text-slate-700">
-                  Puntuación (1 a 5):
-                </label>
+                <label className="tm-label">Puntuación (1 a 5)</label>
                 <select
                   value={ratingScore}
                   onChange={(e) => setRatingScore(Number(e.target.value))}
-                  className="w-full border border-slate-400 bg-white px-2.5 py-1.5"
+                  className="tm-input"
                 >
                   {[5, 4, 3, 2, 1].map((n) => (
                     <option key={n} value={n}>
@@ -471,23 +341,17 @@ export default function OrdersPage({ onNavigate = () => {} }) {
               </div>
 
               <div>
-                <label className="block mb-1 text-slate-700">
-                  Comentario (opcional):
-                </label>
+                <label className="tm-label">Comentario (opcional)</label>
                 <textarea
-                  rows="2"
+                  rows="3"
                   value={ratingComment}
                   onChange={(e) => setRatingComment(e.target.value)}
-                  placeholder="Escribe tu opinión sobre el producto..."
-                  className="w-full border border-slate-400 bg-white px-2.5 py-1.5"
+                  placeholder="Escribe tu opinión sobre el producto"
+                  className="tm-input"
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="bg-lime-600 hover:bg-lime-700 text-white font-medium px-4 py-1.5 rounded-xs cursor-pointer disabled:opacity-50"
-              >
+              <button type="submit" disabled={submitting} className="tm-btn tm-btn-primary">
                 {submitting ? 'Enviando...' : 'Guardar calificación'}
               </button>
             </form>
@@ -495,34 +359,21 @@ export default function OrdersPage({ onNavigate = () => {} }) {
         )}
 
         {activeSubpanel === 'report' && (
-          <section
-            aria-label="Formulario para reportar extravíos o daños"
-            className="max-w-lg mx-auto border border-red-400 bg-red-50/60 p-4 rounded-md"
-          >
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Reportar extravíos o daños en entrega
-              </h2>
-              <button
-                type="button"
-                onClick={() => setActiveSubpanel('none')}
-                className="text-xs underline cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
+          <section aria-label="Formulario para reportar extravíos o daños" className="tm-section-box max-w-xl">
+            <SubpanelHeader
+              title="Reportar extravíos o daños en entrega"
+              onClose={() => setActiveSubpanel('none')}
+            />
 
-            <form onSubmit={handleReportSubmit} className="space-y-3 text-xs">
+            <form onSubmit={handleReportSubmit} className="space-y-4">
               <div>
-                <label className="block mb-1 text-slate-700">
-                  Pedido (Delivery):
-                </label>
+                <label className="tm-label">Pedido</label>
                 {deliveries.length > 0 ? (
                   <select
                     value={errorDeliveryId}
                     onChange={(e) => setErrorDeliveryId(e.target.value)}
                     required
-                    className="w-full border border-slate-400 bg-white px-2.5 py-1.5"
+                    className="tm-input"
                   >
                     <option value="">Selecciona un pedido...</option>
                     {deliveries.map((d) => (
@@ -539,19 +390,19 @@ export default function OrdersPage({ onNavigate = () => {} }) {
                     value={errorDeliveryId}
                     onChange={(e) => setErrorDeliveryId(e.target.value)}
                     placeholder="ID de entrega"
-                    className="w-full border border-slate-400 bg-white px-2.5 py-1.5"
+                    className="tm-input"
                   />
                 )}
               </div>
 
               <div>
-                <label className="block mb-1 text-slate-700">Producto:</label>
+                <label className="tm-label">Producto</label>
                 {purchasedProducts.length > 0 ? (
                   <select
                     value={errorProductId}
                     onChange={(e) => setErrorProductId(e.target.value)}
                     required
-                    className="w-full border border-slate-400 bg-white px-2.5 py-1.5"
+                    className="tm-input"
                   >
                     <option value="">Selecciona un producto...</option>
                     {purchasedProducts.map((item) => (
@@ -568,17 +419,18 @@ export default function OrdersPage({ onNavigate = () => {} }) {
                     value={errorProductId}
                     onChange={(e) => setErrorProductId(e.target.value)}
                     placeholder="ID de producto"
-                    className="w-full border border-slate-400 bg-white px-2.5 py-1.5"
+                    className="tm-input"
                   />
                 )}
               </div>
 
-              <div className="flex items-center gap-6 pt-1">
+              <div className="flex flex-wrap items-center gap-6 text-sm text-slate-700">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isDamaged}
                     onChange={(e) => setIsDamaged(e.target.checked)}
+                    className="w-4 h-4 accent-blue-600"
                   />
                   <span>Producto dañado</span>
                 </label>
@@ -588,16 +440,13 @@ export default function OrdersPage({ onNavigate = () => {} }) {
                     type="checkbox"
                     checked={isIncorrect}
                     onChange={(e) => setIsIncorrect(e.target.checked)}
+                    className="w-4 h-4 accent-blue-600"
                   />
-                  <span>Producto incorrecto / extraviado</span>
+                  <span>Producto incorrecto o extraviado</span>
                 </label>
               </div>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-1.5 rounded-xs cursor-pointer disabled:opacity-50"
-              >
+              <button type="submit" disabled={submitting} className="tm-btn tm-btn-primary">
                 {submitting ? 'Enviando...' : 'Enviar reporte'}
               </button>
             </form>
@@ -605,91 +454,145 @@ export default function OrdersPage({ onNavigate = () => {} }) {
         )}
 
         {activeSubpanel === 'support' && (
-          <section
-            aria-label="Información de Servicio al Cliente"
-            className="max-w-md mx-auto border border-sky-400 bg-sky-50 p-4 rounded-md text-xs text-slate-800"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Contacto Servicio al Cliente
-              </h2>
-              <button
-                type="button"
-                onClick={() => setActiveSubpanel('none')}
-                className="underline cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
-            <p className="mb-1">
-              <strong>Correo:</strong> techmarket@client-service.cl
-            </p>
-            <p>
-              <strong>Teléfono:</strong> +56 9 0000 0000
-            </p>
+          <section aria-label="Información de Servicio al Cliente" className="tm-section-box max-w-md">
+            <SubpanelHeader title="Contacto de servicio al cliente" onClose={() => setActiveSubpanel('none')} />
+            <dl className="space-y-3 text-sm">
+              <div>
+                <dt className="tm-label mb-0.5">Correo</dt>
+                <dd className="text-slate-900">techmarket@client-service.cl</dd>
+              </div>
+              <div>
+                <dt className="tm-label mb-0.5">Teléfono</dt>
+                <dd className="text-slate-900">+56 9 0000 0000</dd>
+              </div>
+            </dl>
           </section>
         )}
 
-        {/* Sección 2: Ver estado de entregas */}
-        <section aria-label="Ver estado de entregas">
-          <div className="flex justify-end mb-1">
-            <button
-              type="button"
-              onClick={handleNextDeliveries}
-              title="Siguientes entregas"
-              className="border border-slate-400 bg-white hover:bg-slate-100 px-2.5 py-0.5 text-xs font-semibold cursor-pointer"
-            >
-              &gt;&gt;
-            </button>
+        {/* Historial de compras */}
+        <section aria-label="Historial de compras">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-slate-900">Historial de compras</h2>
+            {purchases.length > ROW_WINDOW_SIZE && (
+              <button
+                type="button"
+                onClick={handleNextPurchases}
+                title="Siguientes compras"
+                className="tm-btn tm-btn-secondary tm-btn-sm"
+              >
+                Ver más
+                <Icon name="chevronRight" className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
-          <div className="border border-slate-400 rounded-2xl p-4 flex flex-col lg:flex-row items-stretch gap-4">
-            <div className="lg:w-36 border border-slate-400 rounded-xl p-3 flex flex-col items-center justify-center text-center text-sm font-medium text-slate-900 shrink-0">
-              <span>Ver estado de</span>
-              <span>entregas &gt;&gt;</span>
+          {loading ? (
+            <p className="text-sm text-slate-500 py-6">Cargando historial...</p>
+          ) : visiblePurchases.length === 0 ? (
+            <div className="tm-card py-12 text-center">
+              <div className="mx-auto mb-3 w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                <Icon name="box" className="w-6 h-6" />
+              </div>
+              <p className="text-sm text-slate-500">Aún no tienes compras registradas.</p>
             </div>
-
-            {loading ? (
-              <p className="text-xs text-slate-500 self-center">
-                Cargando entregas...
-              </p>
-            ) : visibleDeliveries.length === 0 ? (
-              <p className="text-xs text-slate-500 self-center">
-                No tienes entregas asociadas todavía.
-              </p>
-            ) : (
-              <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {visibleDeliveries.map((delivery) => (
-                  <article
-                    key={delivery.delivery_id}
-                    className="border border-slate-300 bg-slate-50 flex flex-col justify-between"
-                  >
-                    <div className="h-20 bg-slate-400 text-white flex items-center justify-center text-xs">
-                      Image cap
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {visiblePurchases.map((purchase) => (
+                <article key={purchase.id} className="tm-card p-4 flex flex-col gap-3">
+                  <div className="flex items-start gap-3">
+                    <ProductThumb
+                      name={purchase.product_name}
+                      className="w-11 h-11 shrink-0 rounded-xl"
+                      emojiClass="text-2xl"
+                      iconClass="w-6 h-6"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 leading-snug line-clamp-2">
+                        {purchase.product_name || `Producto #${purchase.product}`}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Pedido #{purchase.delivery} · Cantidad: {purchase.amount}
+                      </p>
                     </div>
-                    <div className="p-2 text-xs text-slate-800 space-y-0.5">
-                      <p className="font-semibold">
-                        Pedido #{delivery.delivery_id}
-                      </p>
-                      <p>
-                        Estado: <strong>{delivery.state}</strong>
-                      </p>
-                      <p>Pago: {delivery.pay_method || 'No especificado'}</p>
-                      <p>
-                        Tiempo est.:{' '}
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`tm-badge ${stateBadgeClass(purchase.delivery_state)}`}>
+                      {purchase.delivery_state || 'Sin estado'}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      {purchase.delivery_datetime
+                        ? new Date(purchase.delivery_datetime).toLocaleDateString()
+                        : ''}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Estado de entregas */}
+        <section aria-label="Ver estado de entregas">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-slate-900">Estado de entregas</h2>
+            {deliveries.length > ROW_WINDOW_SIZE && (
+              <button
+                type="button"
+                onClick={handleNextDeliveries}
+                title="Siguientes entregas"
+                className="tm-btn tm-btn-secondary tm-btn-sm"
+              >
+                Ver más
+                <Icon name="chevronRight" className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {loading ? (
+            <p className="text-sm text-slate-500 py-6">Cargando entregas...</p>
+          ) : visibleDeliveries.length === 0 ? (
+            <div className="tm-card py-12 text-center">
+              <div className="mx-auto mb-3 w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                <Icon name="truck" className="w-6 h-6" />
+              </div>
+              <p className="text-sm text-slate-500">No tienes entregas asociadas todavía.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {visibleDeliveries.map((delivery) => (
+                <article key={delivery.delivery_id} className="tm-card p-4 flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-slate-900">
+                      Pedido #{delivery.delivery_id}
+                    </p>
+                    <span className={`tm-badge ${stateBadgeClass(delivery.state)}`}>
+                      {delivery.state}
+                    </span>
+                  </div>
+                  <dl className="space-y-1.5 text-sm">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-500">Pago</dt>
+                      <dd className="text-slate-900">{delivery.pay_method || 'No especificado'}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-slate-500">Tiempo estimado</dt>
+                      <dd className="text-slate-900">
                         {delivery.est_delivery_time != null
                           ? `${delivery.est_delivery_time} min`
                           : 'Pendiente'}
-                      </p>
-                      {delivery.real_delivery_time != null && (
-                        <p>Tiempo real: {delivery.real_delivery_time} min</p>
-                      )}
+                      </dd>
                     </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
+                    {delivery.real_delivery_time != null && (
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-slate-500">Tiempo real</dt>
+                        <dd className="text-slate-900">{delivery.real_delivery_time} min</dd>
+                      </div>
+                    )}
+                  </dl>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
       </main>
     </div>

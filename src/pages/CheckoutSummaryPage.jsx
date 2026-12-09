@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { apiRequest } from '../api/client';
 import { clearCartRequest } from '../api/cart';
+import { useAuth } from '../context/AuthContext';
+import { AppHeader, Icon, formatCLP, ProductThumb } from '../components/ui';
 
 // Coordenadas de referencia para el origen de reparto en Coquimbo, Chile
 const COQUIMBO_ORIGIN = {
@@ -30,6 +32,7 @@ export default function CheckoutSummaryPage({
   onNavigate = () => {},
   onOrderConfirmed = () => {},
 }) {
+  const { logout } = useAuth();
   const [items, setItems] = useState(() =>
     selectedItems.map((item) => ({
       ...item,
@@ -218,341 +221,284 @@ export default function CheckoutSummaryPage({
     }
   };
 
+  const PAY_LABELS = { Debito: 'Débito', Credito: 'Crédito', 'Mercado Libre': 'Mercado Libre' };
+
   return (
-    <div className="min-h-screen bg-white text-slate-800 p-6">
-      <div className="max-w-5xl mx-auto border border-slate-300 bg-white p-6 space-y-6">
-        {/* Encabezado de ventana tipo mockup */}
-        <div className="flex items-center justify-between border-b border-slate-300 pb-2">
-          <h1 className="text-base font-normal text-slate-800">
-            Resumen del pedido
-          </h1>
-          <span
-            aria-hidden="true"
-            className="w-5 h-5 rounded-full border border-slate-500 inline-block"
-          />
+    <div className="tm-page">
+      <AppHeader active="cart" onNavigate={onNavigate} user={user} onLogout={logout} />
+
+      <main className="tm-container py-8 space-y-6">
+        <div>
+          <h1 className="tm-title">Resumen del pedido</h1>
+          <p className="tm-subtitle">Revisa tus productos, completa los datos y confirma la compra.</p>
         </div>
 
-        {/* Fila superior: Productos seleccionados */}
-        <section
-          aria-label="Productos seleccionados"
-          className="border border-slate-300 grid grid-cols-1 sm:grid-cols-12"
-        >
-          <div className="sm:col-span-2 bg-slate-100 border-b sm:border-b-0 sm:border-r border-slate-300 flex items-center justify-center p-3 text-center text-xs text-slate-700">
-            Productos
-            <br />
-            seleccionados
-          </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 space-y-6">
+            <section aria-label="Productos seleccionados" className="tm-section-box">
+              <h2 className="tm-panel-title mb-4">Productos seleccionados</h2>
 
-          <div className="sm:col-span-10 p-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-            {items.length === 0 ? (
-              <p className="text-xs text-slate-500 col-span-2">
-                No hay productos seleccionados en el resumen.
-              </p>
-            ) : (
-              items.map((item) => (
-                <div key={item.productId} className="space-y-2">
-                  <div className="aspect-16/9 w-full bg-slate-400 text-white flex flex-col items-center justify-center p-3 text-center">
-                    <span className="text-base">Image cap</span>
-                    <span className="text-xs mt-1">{item.name}</span>
-                  </div>
+              {items.length === 0 ? (
+                <p className="text-sm text-slate-500">
+                  No hay productos seleccionados en el resumen.
+                </p>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {items.map((item) => (
+                    <li key={item.productId} className="py-3 first:pt-0 last:pb-0 flex items-center gap-4">
+                      <ProductThumb
+                        name={item.name}
+                        className="w-16 h-16 shrink-0 rounded-xl"
+                        emojiClass="text-3xl"
+                        iconClass="w-8 h-8"
+                      />
 
-                  <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 grow">
+                        <p className="text-sm font-semibold text-slate-900 truncate">{item.name}</p>
+                        <p className="text-sm text-slate-500">{formatCLP(item.price)} c/u</p>
+                        <button
+                          type="button"
+                          onClick={() => setDetailProduct({ ...item })}
+                          className="mt-1 text-sm font-medium text-blue-600 hover:text-blue-700 cursor-pointer"
+                        >
+                          Ver detalles
+                        </button>
+                      </div>
+
+                      <div className="flex flex-col items-end gap-1.5">
+                        <input
+                          type="number"
+                          min="1"
+                          max={item.stock ?? undefined}
+                          value={item.amount}
+                          onChange={(e) => handleQuantityChange(item.productId, e.target.value)}
+                          aria-label={`Cantidad de ${item.name}`}
+                          className="tm-input w-20 text-center py-2"
+                        />
+                        <p className="text-sm font-semibold text-slate-900">
+                          {formatCLP(Number(item.price || 0) * Number(item.amount || 1))}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {detailProduct && (
+                <section
+                  aria-label="Tarjeta de detalles del producto"
+                  className="mt-5 rounded-xl bg-slate-50 border border-slate-200 p-4"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-semibold text-slate-900">{detailProduct.name}</h3>
+                      <p className="text-sm text-slate-600">
+                        {detailProduct.info || 'Sin descripción adicional registrada.'}
+                      </p>
+                      <p className="text-sm font-medium text-slate-800 pt-1">
+                        Precio unitario: {formatCLP(detailProduct.price)} · Cantidad: {detailProduct.amount} ·
+                        Subtotal: {formatCLP(Number(detailProduct.price || 0) * Number(detailProduct.amount || 1))}
+                      </p>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => setDetailProduct({ ...item })}
-                      className="flex-1 bg-lime-200 hover:bg-lime-300 border border-lime-700 text-slate-900 text-sm font-medium py-1.5 rounded-sm cursor-pointer"
+                      onClick={() => setDetailProduct(null)}
+                      className="tm-btn tm-btn-ghost tm-btn-sm"
+                      aria-label="Cerrar detalle"
                     >
-                      Ver Detalles
+                      <Icon name="close" className="w-4 h-4" />
                     </button>
-
-                    <input
-                      type="number"
-                      min="1"
-                      max={item.stock ?? undefined}
-                      value={item.amount}
-                      onChange={(e) =>
-                        handleQuantityChange(item.productId, e.target.value)
-                      }
-                      aria-label={`Cantidad de ${item.name}`}
-                      className="w-16 border border-slate-400 px-2 py-1 text-sm text-center text-slate-800"
-                    />
                   </div>
+                </section>
+              )}
+            </section>
+
+            <section className="tm-section-box">
+              <h2 className="tm-panel-title mb-4">Datos de contacto</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="checkout-name" className="tm-label">Nombre</label>
+                  <input
+                    id="checkout-name"
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Nombre completo"
+                    className="tm-input"
+                  />
                 </div>
-              ))
-            )}
-          </div>
-        </section>
-
-        {/* Detalle rápido de producto */}
-        {detailProduct && (
-          <section
-            aria-label="Tarjeta de detalles del producto"
-            className="border border-slate-400 bg-slate-50 p-4 rounded-sm text-slate-900"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <h2 className="text-base font-semibold text-slate-900">
-                  {detailProduct.name}
-                </h2>
-                <p className="text-xs text-slate-800">
-                  {detailProduct.info || 'Sin descripción adicional registrada.'}
-                </p>
-                <p className="text-xs font-medium text-slate-900 pt-1">
-                  Precio unitario: ${detailProduct.price} · Cantidad: {detailProduct.amount} ·
-                  Subtotal: ${Number(detailProduct.price || 0) * Number(detailProduct.amount || 1)}
-                </p>
+                <div>
+                  <label htmlFor="checkout-phone" className="tm-label">Teléfono</label>
+                  <input
+                    id="checkout-phone"
+                    type="text"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+56 9 1234 5678"
+                    className="tm-input"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="checkout-email" className="tm-label">Correo</label>
+                  <input
+                    id="checkout-email"
+                    type="text"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="nombre@email.com"
+                    className="tm-input"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="checkout-rut" className="tm-label">RUT</label>
+                  <input
+                    id="checkout-rut"
+                    type="text"
+                    value={rut}
+                    onChange={(e) => setRut(e.target.value)}
+                    placeholder="12345678-9"
+                    className="tm-input"
+                  />
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setDetailProduct(null)}
-                className="border border-slate-500 bg-white hover:bg-slate-100 text-slate-900 text-xs font-medium px-3 py-1 cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
-          </section>
-        )}
+            </section>
 
-        {/* Total */}
-        <div className="border border-slate-400 px-4 py-2 max-w-xs text-base font-medium text-slate-900">
-          Total: ${totalAmount}
-        </div>
-
-        {/* Datos de contacto (placeholders sin sustento) y Dirección + Mapa */}
-        <section className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-          {/* Columna izquierda: Datos personales y Método de pago */}
-          <div className="md:col-span-6 space-y-5">
-            <div className="border border-slate-400 divide-y divide-slate-400 text-sm">
-              <div className="grid grid-cols-12">
-                <label
-                  htmlFor="checkout-name"
-                  className="col-span-4 px-2.5 py-1.5 text-slate-800 border-r border-slate-400"
-                >
-                  Nombre:
-                </label>
-                <input
-                  id="checkout-name"
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="nnnnn"
-                  className="col-span-8 px-2.5 py-1.5 text-slate-600 placeholder:text-slate-400 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-12">
-                <label
-                  htmlFor="checkout-phone"
-                  className="col-span-4 px-2.5 py-1.5 text-slate-800 border-r border-slate-400"
-                >
-                  Telefono:
-                </label>
-                <input
-                  id="checkout-phone"
-                  type="text"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+56 9 15664892"
-                  className="col-span-8 px-2.5 py-1.5 text-slate-600 placeholder:text-slate-400 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-12">
-                <label
-                  htmlFor="checkout-email"
-                  className="col-span-4 px-2.5 py-1.5 text-slate-800 border-r border-slate-400"
-                >
-                  Correo:
-                </label>
-                <input
-                  id="checkout-email"
-                  type="text"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="alala@email.com"
-                  className="col-span-8 px-2.5 py-1.5 text-slate-600 placeholder:text-slate-400 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-12">
-                <label
-                  htmlFor="checkout-rut"
-                  className="col-span-4 px-2.5 py-1.5 text-slate-800 border-r border-slate-400"
-                >
-                  Rut:
-                </label>
-                <input
-                  id="checkout-rut"
-                  type="text"
-                  value={rut}
-                  onChange={(e) => setRut(e.target.value)}
-                  placeholder="1234578-9"
-                  className="col-span-8 px-2.5 py-1.5 text-slate-600 placeholder:text-slate-400 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Método de pago */}
-            <div className="space-y-2">
-              <p className="text-sm text-slate-900">Seleccione método de pago:</p>
-              <fieldset className="border border-slate-400 p-3 max-w-44 space-y-2 text-sm">
-                {['Debito', 'Credito', 'Mercado Libre'].map((method) => (
-                  <label
-                    key={method}
-                    className="flex items-center gap-2 text-slate-800 cursor-pointer"
-                  >
-                    <input
-                      type="radio"
-                      name="pay_method"
-                      value={method}
-                      checked={payMethod === method}
-                      onChange={() => setPayMethod(method)}
-                      className="accent-slate-700"
-                    />
-                    <span>{method}</span>
-                  </label>
-                ))}
+            <section className="tm-section-box">
+              <h2 className="tm-panel-title mb-4">Método de pago</h2>
+              <fieldset>
+                <legend className="sr-only">Seleccione método de pago</legend>
+                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100">
+                  {['Debito', 'Credito', 'Mercado Libre'].map((method) => (
+                    <label
+                      key={method}
+                      className={`text-center text-sm font-medium py-2 rounded-lg cursor-pointer transition-colors ${
+                        payMethod === method
+                          ? 'bg-white text-blue-700 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="pay_method"
+                        value={method}
+                        checked={payMethod === method}
+                        onChange={() => setPayMethod(method)}
+                        className="sr-only"
+                      />
+                      {PAY_LABELS[method]}
+                    </label>
+                  ))}
+                </div>
               </fieldset>
 
-              {/* Campos visuales de tarjeta con placeholders */}
-              <div className="border border-slate-400 divide-y divide-slate-400 text-xs max-w-80">
-                <div className="grid grid-cols-12 items-center">
-                  <label
-                    htmlFor="checkout-card"
-                    className="col-span-5 px-2 py-1.5 border-r border-slate-400 text-slate-800"
-                  >
-                    Numero de tarjeta:
-                  </label>
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <label htmlFor="checkout-card" className="tm-label">Número de tarjeta</label>
                   <input
                     id="checkout-card"
                     type="text"
                     value={cardNumber}
                     onChange={(e) => setCardNumber(e.target.value)}
                     placeholder="0000 0000 0000 0000"
-                    className="col-span-7 px-2 py-1.5 text-slate-600 placeholder:text-slate-400 focus:outline-none"
+                    className="tm-input"
                   />
                 </div>
-                <div className="grid grid-cols-12 items-center">
+                <div>
+                  <label htmlFor="checkout-expiry" className="tm-label">Vencimiento (mm-yy)</label>
                   <input
+                    id="checkout-expiry"
                     type="text"
                     value={expiryDate}
                     onChange={(e) => setExpiryDate(e.target.value)}
-                    placeholder="Fecha vencimiento (mm-yy)"
+                    placeholder="mm-yy"
                     aria-label="Fecha vencimiento (mm-yy)"
-                    className="col-span-6 px-2 py-1.5 border-r border-slate-400 text-slate-600 placeholder:text-slate-400 focus:outline-none"
+                    className="tm-input"
                   />
+                </div>
+                <div>
+                  <label htmlFor="checkout-cvv" className="tm-label">CVV</label>
                   <input
+                    id="checkout-cvv"
                     type="text"
                     value={cvv}
                     onChange={(e) => setCvv(e.target.value)}
-                    placeholder="CVV: 3-4 dígitos"
+                    placeholder="3 o 4 dígitos"
                     aria-label="CVV: 3-4 dígitos"
-                    className="col-span-6 px-2 py-1.5 text-slate-600 placeholder:text-slate-400 focus:outline-none"
+                    className="tm-input"
                   />
                 </div>
               </div>
-            </div>
+            </section>
           </div>
 
-          {/* Columna derecha: Dirección, Ubicar en mapa y mapa de distancia desde Coquimbo */}
-          <div className="md:col-span-6 flex flex-col items-center space-y-3">
-            <div className="w-full max-w-xs border border-slate-400 grid grid-cols-12 text-sm">
-              <label
-                htmlFor="checkout-address"
-                className="col-span-4 px-2 py-1.5 border-r border-slate-400 text-slate-800"
-              >
-                Direccion:
-              </label>
-              <input
-                id="checkout-address"
-                type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="los rios #122"
-                className="col-span-8 px-2 py-1.5 text-slate-700 focus:outline-none"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleLocateOnMap}
-              className="bg-lime-200 hover:bg-lime-300 border border-lime-700 text-slate-900 text-sm px-4 py-1.5 rounded-sm cursor-pointer"
-            >
-              Ubicar en mapa
-            </button>
-
-            {/* Contenedor de mapa + cálculo de distancia desde Coquimbo, Chile */}
-            <div className="w-60 h-60 border border-slate-400 bg-amber-50 p-3 flex flex-col justify-between relative overflow-hidden">
-              <div className="grid grid-cols-4 gap-1.5 opacity-80">
-                <div className="h-8 bg-emerald-200 border border-emerald-400" />
-                <div className="h-8 bg-orange-200 border border-orange-300" />
-                <div className="h-8 bg-amber-200 border border-amber-300" />
-                <div className="h-8 bg-orange-200 border border-orange-300" />
-                <div className="h-10 bg-orange-200 border border-orange-300 col-span-2" />
-                <div className="h-10 bg-emerald-200 border border-emerald-400" />
-                <div className="h-10 bg-orange-300 border border-orange-400" />
+          <aside className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+            <section className="tm-section-box">
+              <h2 className="tm-panel-title mb-4">Dirección de entrega</h2>
+              <label htmlFor="checkout-address" className="tm-label">Dirección</label>
+              <div className="flex gap-2">
+                <input
+                  id="checkout-address"
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Calle y número"
+                  className="tm-input"
+                />
+                <button type="button" onClick={handleLocateOnMap} className="tm-btn tm-btn-soft shrink-0">
+                  Ubicar en mapa
+                </button>
               </div>
 
-              <div className="bg-white/95 border border-slate-400 p-2 text-xs text-slate-800 space-y-0.5">
-                <p className="font-semibold">
-                  Origen: {COQUIMBO_ORIGIN.label}
-                </p>
-                <p>
-                  Destino: {coords.lat}, {coords.lng}
-                </p>
-                <p className="font-medium text-blue-800">
-                  Distancia: {distanceMeters} m
-                </p>
+              <div className="mt-4 rounded-xl bg-linear-to-br from-slate-100 to-blue-50 border border-slate-200 p-4 space-y-1.5 text-sm">
+                <p className="font-semibold text-slate-900">Origen: {COQUIMBO_ORIGIN.label}</p>
+                <p className="text-slate-600">Destino: {coords.lat}, {coords.lng}</p>
+                <p className="font-medium text-blue-700">Distancia: {distanceMeters} m</p>
               </div>
-            </div>
 
-            {mapStatus && (
-              <p className="text-xs text-slate-700 text-center max-w-xs">
-                {mapStatus}
-              </p>
-            )}
-          </div>
-        </section>
+              {mapStatus && <p className="mt-3 text-sm text-slate-600">{mapStatus}</p>}
+            </section>
 
-        {/* Mensajes de error o confirmación */}
-        {errorMessage && (
-          <div
-            role="alert"
-            className="border border-red-400 bg-red-50 text-red-700 text-sm px-4 py-2"
-          >
-            {errorMessage}
-          </div>
-        )}
+            <section className="tm-section-box">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-slate-500">Total a pagar</span>
+                <span className="text-2xl font-semibold text-slate-900">{formatCLP(totalAmount)}</span>
+              </div>
 
-        {successMessage && (
-          <div
-            role="status"
-            className="border border-lime-600 bg-lime-50 text-slate-900 text-sm px-4 py-2"
-          >
-            {successMessage}
-          </div>
-        )}
+              {errorMessage && (
+                <div role="alert" className="tm-alert-error mt-4 flex items-center gap-2">
+                  <Icon name="alert" className="w-4 h-4 shrink-0" />
+                  {errorMessage}
+                </div>
+              )}
 
-        {/* Botones inferiores: Confirmar Compra y Cancelar */}
-        <div className="pt-2 flex flex-wrap items-center justify-center gap-10">
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={handleConfirmPurchase}
-            className="bg-lime-600 hover:bg-lime-700 disabled:opacity-50 text-white text-sm font-medium px-6 py-2.5 rounded-md border border-lime-800 cursor-pointer"
-          >
-            {submitting ? 'Confirmando...' : 'Confirmar Compra'}
-          </button>
+              {successMessage && (
+                <div role="status" className="tm-alert-success mt-4 flex items-center gap-2">
+                  <Icon name="check" className="w-4 h-4 shrink-0" />
+                  {successMessage}
+                </div>
+              )}
 
-          <button
-            type="button"
-            onClick={() => onNavigate('cart')}
-            className="bg-lime-600 hover:bg-lime-700 text-white text-sm font-medium px-8 py-2.5 rounded-md border border-lime-800 cursor-pointer"
-          >
-            Cancelar
-          </button>
+              <div className="mt-5 flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleConfirmPurchase}
+                  className="tm-btn tm-btn-primary w-full py-3"
+                >
+                  {submitting ? 'Confirmando...' : 'Confirmar Compra'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('cart')}
+                  className="tm-btn tm-btn-secondary w-full py-3"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </section>
+          </aside>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
