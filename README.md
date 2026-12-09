@@ -17,8 +17,10 @@ npm install
 npm run dev
 ```
 
-## pendientes
-- flujo administrador (Por integrar)
+## pendientes (en flujo administrador)
+- Gestión de Usuarios
+- Gestión de Pedidos
+- Gestión de Proveedores
 
 ## posibles mejoras
 - campos extra (telefono, correo, rut)
