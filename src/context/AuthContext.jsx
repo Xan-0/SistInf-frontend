@@ -9,11 +9,15 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const login = useCallback(async (credentials) => {
+  const login = useCallback(async ({ name, password, expectedRole, expectedRoleLabel }) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await loginRequest(credentials);
+      const data = await loginRequest({ name, password });
+      if (expectedRole && data?.role && data.role !== expectedRole) {
+        await logoutRequest();
+        throw new Error(`Usuario no tiene rol de ${expectedRoleLabel || expectedRole}`);
+      }
       const nextSession = {
         sesion_id: data.sesion_id,
         user_id: data.user_id,

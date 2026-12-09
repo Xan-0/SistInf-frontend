@@ -9,42 +9,39 @@ const ROLES = [
 ];
 
 export default function AuthPage({ onSuccess }) {
-  const { login, signup, logout, loading, error, clearError } = useAuth();
+  const { login, signup, loading, error, clearError } = useAuth();
 
   const [mode, setMode] = useState('login'); // 'login' | 'signup'
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [selectedRole, setSelectedRole] = useState('cliente');
   const [distance, setDistance] = useState('');
-  const [roleError, setRoleError] = useState(null);
   const [statusMessage, setStatusMessage] = useState(null);
 
   const handleSwitchMode = (nextMode) => {
     setMode(nextMode);
-    setRoleError(null);
     setStatusMessage(null);
     clearError();
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setRoleError(null);
     setStatusMessage(null);
     clearError();
 
     if (mode === 'login') {
       try {
-        const data = await login({ name: identifier.trim(), password });
-        if (data?.role && data.role !== selectedRole) {
-          const roleLabel =
-            ROLES.find((r) => r.value === selectedRole)?.label || selectedRole;
-          await logout();
-          setRoleError(`Usuario no tiene rol de ${roleLabel}`);
-          return;
-        }
+        const roleLabel =
+          ROLES.find((r) => r.value === selectedRole)?.label || selectedRole;
+        const data = await login({
+          name: identifier.trim(),
+          password,
+          expectedRole: selectedRole,
+          expectedRoleLabel: roleLabel,
+        });
         onSuccess?.(data);
       } catch {
-        // El error de API queda expuesto en `error` desde AuthContext
+        // El error de API o de rol queda expuesto en `error` desde AuthContext
       }
     } else {
       try {
@@ -66,7 +63,7 @@ export default function AuthPage({ onSuccess }) {
     }
   };
 
-  const displayedError = roleError || error;
+  const displayedError = error;
 
 
   return (

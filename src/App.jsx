@@ -8,6 +8,7 @@ import CheckoutSummaryPage from './pages/CheckoutSummaryPage';
 import OrdersPage from './pages/OrdersPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import DriverPage from './pages/DriverPage';
+import AdminPage from './pages/AdminPage';
 
 export default function App() {
   const { user, isAuthenticated } = useAuth();
@@ -38,9 +39,14 @@ export default function App() {
     return <AuthPage onSuccess={() => setCurrentView('catalog')} />;
   }
 
+  if (user?.role === 'administrador') {
+    return <AdminPage />;
+  }
+
   if (user?.role === 'repartidor') {
     return <DriverPage />;
   }
+
 
   return (
     <div className="min-h-screen bg-slate-50">
