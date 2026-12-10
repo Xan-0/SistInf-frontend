@@ -17,6 +17,8 @@ npm install
 npm run dev
 ```
 
+El Backend puede encontrarse en [pistaco92/Sistema-de-informacion](https://github.com/pistaco92/Sistema-de-informacion/tree/pureba1)
+
 ## pendientes (en flujo administrador)
 - Gestión de Usuarios
 - Gestión de Pedidos
